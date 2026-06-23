@@ -1,0 +1,1704 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FinControl - Controle Financeiro Pessoal</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-primary: #0f0f1a;
+            --bg-secondary: #1a1a2e;
+            --bg-card: #16213e;
+            --accent: #e94560;
+            --accent-hover: #ff6b6b;
+            --text-primary: #eaeaea;
+            --text-secondary: #a0a0a0;
+            --success: #00d9a5;
+            --warning: #ffc107;
+            --credit: #e94560;
+            --debit: #4ecdc4;
+            --pix: #9b59b6;
+            --nubank: #820ad1;
+            --santander: #ec0000;
+            --itau: #003366;
+            --bradesco: #cc092f;
+            --inter: #ff7a00;
+            --caixa: #005ca9;
+            --bb: #fce303;
+            --c6: #1a1a1a;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            line-height: 1.6;
+        }
+
+        /* Header */
+        .header {
+            background: var(--bg-secondary);
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--accent);
+        }
+
+        .logo span {
+            color: var(--text-primary);
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 1rem;
+        }
+
+        /* Buttons */
+        .btn {
+            padding: 0.6rem 1.2rem;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            font-size: 0.9rem;
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--accent-hover);
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            background: transparent;
+            color: var(--text-primary);
+            border: 1px solid var(--text-secondary);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255,255,255,0.1);
+        }
+
+        /* Main Container */
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        /* Dashboard Grid */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        /* Cards */
+        .card {
+            background: var(--bg-card);
+            border-radius: 16px;
+            padding: 1.5rem;
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .card-title {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .card-value {
+            font-size: 2rem;
+            font-weight: 700;
+        }
+
+        .card-value.positive {
+            color: var(--success);
+        }
+
+        .card-value.negative {
+            color: var(--accent);
+        }
+
+        .card-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+        }
+
+        .card-icon.credit { background: rgba(233, 69, 96, 0.2); }
+        .card-icon.debit { background: rgba(78, 205, 196, 0.2); }
+        .card-icon.pix { background: rgba(155, 89, 182, 0.2); }
+        .card-icon.total { background: rgba(0, 217, 165, 0.2); }
+
+        /* Sections */
+        .section {
+            margin-bottom: 2rem;
+        }
+
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .section-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+        }
+
+        /* Filters */
+        .filters {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+            margin-bottom: 1.5rem;
+        }
+
+        .filter-group {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .filter-btn {
+            padding: 0.5rem 1rem;
+            background: var(--bg-secondary);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 20px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 0.85rem;
+        }
+
+        .filter-btn:hover,
+        .filter-btn.active {
+            background: var(--accent);
+            color: white;
+            border-color: var(--accent);
+        }
+
+        .filter-btn.credit.active { background: var(--credit); border-color: var(--credit); }
+        .filter-btn.debit.active { background: var(--debit); border-color: var(--debit); }
+        .filter-btn.pix.active { background: var(--pix); border-color: var(--pix); }
+
+        /* Bank Tags */
+        .bank-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+            padding: 0.25rem 0.6rem;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .bank-tag.nubank { background: var(--nubank); color: white; }
+        .bank-tag.santander { background: var(--santander); color: white; }
+        .bank-tag.itau { background: var(--itau); color: white; }
+        .bank-tag.bradesco { background: var(--bradesco); color: white; }
+        .bank-tag.inter { background: var(--inter); color: white; }
+        .bank-tag.caixa { background: var(--caixa); color: white; }
+        .bank-tag.bb { background: var(--bb); color: #333; }
+        .bank-tag.c6 { background: var(--c6); color: white; border: 1px solid #333; }
+        .bank-tag.outro { background: #666; color: white; }
+
+        /* Payment Type Tags */
+        .payment-tag {
+            display: inline-flex;
+            align-items: center;
+            padding: 0.25rem 0.6rem;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .payment-tag.credit { background: rgba(233, 69, 96, 0.2); color: var(--credit); }
+        .payment-tag.debit { background: rgba(78, 205, 196, 0.2); color: var(--debit); }
+        .payment-tag.pix { background: rgba(155, 89, 182, 0.2); color: var(--pix); }
+
+        /* Transactions Table */
+        .transactions-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .transactions-table th,
+        .transactions-table td {
+            padding: 1rem;
+            text-align: left;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .transactions-table th {
+            color: var(--text-secondary);
+            font-weight: 500;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .transactions-table tr:hover {
+            background: rgba(255,255,255,0.02);
+        }
+
+        .transaction-desc {
+            font-weight: 500;
+        }
+
+        .transaction-category {
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+        }
+
+        .transaction-amount {
+            font-weight: 600;
+            font-family: 'Consolas', monospace;
+        }
+
+        .transaction-amount.expense {
+            color: var(--accent);
+        }
+
+        .transaction-amount.income {
+            color: var(--success);
+        }
+
+        .transaction-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .action-btn {
+            width: 32px;
+            height: 32px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+            background: rgba(255,255,255,0.05);
+            color: var(--text-secondary);
+        }
+
+        .action-btn:hover {
+            background: rgba(255,255,255,0.1);
+            color: var(--text-primary);
+        }
+
+        .action-btn.delete:hover {
+            background: rgba(233, 69, 96, 0.2);
+            color: var(--accent);
+        }
+
+        /* Modal */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(4px);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal {
+            background: var(--bg-secondary);
+            border-radius: 20px;
+            padding: 2rem;
+            width: 90%;
+            max-width: 500px;
+            max-height: 90vh;
+            overflow-y: auto;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .modal-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+        }
+
+        .close-btn {
+            width: 36px;
+            height: 36px;
+            border: none;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.1);
+            color: var(--text-primary);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+        }
+
+        .close-btn:hover {
+            background: var(--accent);
+        }
+
+        /* Form */
+        .form-group {
+            margin-bottom: 1.25rem;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        .form-input,
+        .form-select {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            background: var(--bg-card);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 10px;
+            color: var(--text-primary);
+            font-size: 1rem;
+            transition: border-color 0.3s ease;
+        }
+
+        .form-input:focus,
+        .form-select:focus {
+            outline: none;
+            border-color: var(--accent);
+        }
+
+        .form-select option {
+            background: var(--bg-secondary);
+        }
+
+        .radio-group {
+            display: flex;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+        }
+
+        .radio-option {
+            flex: 1;
+            min-width: 100px;
+        }
+
+        .radio-option input {
+            display: none;
+        }
+
+        .radio-option label {
+            display: block;
+            padding: 0.75rem;
+            text-align: center;
+            border: 2px solid rgba(255,255,255,0.1);
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+
+        .radio-option input:checked + label {
+            border-color: var(--accent);
+            background: rgba(233, 69, 96, 0.1);
+        }
+
+        .radio-option.credit input:checked + label {
+            border-color: var(--credit);
+            background: rgba(233, 69, 96, 0.1);
+        }
+
+        .radio-option.debit input:checked + label {
+            border-color: var(--debit);
+            background: rgba(78, 205, 196, 0.1);
+        }
+
+        .radio-option.pix input:checked + label {
+            border-color: var(--pix);
+            background: rgba(155, 89, 182, 0.1);
+        }
+
+        .type-toggle {
+            display: flex;
+            background: var(--bg-card);
+            border-radius: 10px;
+            padding: 4px;
+        }
+
+        .type-toggle label {
+            flex: 1;
+            padding: 0.6rem;
+            text-align: center;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .type-toggle input {
+            display: none;
+        }
+
+        .type-toggle input:checked + label {
+            background: var(--accent);
+            color: white;
+        }
+
+        .type-toggle .expense-toggle input:checked + label {
+            background: var(--accent);
+        }
+
+        .type-toggle .income-toggle input:checked + label {
+            background: var(--success);
+        }
+
+        /* Bank Selector Grid */
+        .bank-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0.5rem;
+        }
+
+        .bank-option {
+            position: relative;
+        }
+
+        .bank-option input {
+            display: none;
+        }
+
+        .bank-option label {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 0.75rem 0.5rem;
+            border: 2px solid rgba(255,255,255,0.1);
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 0.7rem;
+            text-align: center;
+        }
+
+        .bank-option label:hover {
+            border-color: rgba(255,255,255,0.3);
+        }
+
+        .bank-option input:checked + label {
+            border-color: var(--accent);
+            background: rgba(255,255,255,0.05);
+        }
+
+        .bank-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            margin-bottom: 0.25rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 0.8rem;
+        }
+
+        /* Bank Summary Cards */
+        .bank-summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+        }
+
+        .bank-card {
+            background: var(--bg-card);
+            border-radius: 12px;
+            padding: 1.25rem;
+            border-left: 4px solid;
+        }
+
+        .bank-card.nubank { border-left-color: var(--nubank); }
+        .bank-card.santander { border-left-color: var(--santander); }
+        .bank-card.itau { border-left-color: var(--itau); }
+        .bank-card.bradesco { border-left-color: var(--bradesco); }
+        .bank-card.inter { border-left-color: var(--inter); }
+        .bank-card.caixa { border-left-color: var(--caixa); }
+        .bank-card.bb { border-left-color: var(--bb); }
+        .bank-card.c6 { border-left-color: #fff; }
+        .bank-card.outro { border-left-color: #666; }
+
+        .bank-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.75rem;
+        }
+
+        .bank-card-name {
+            font-weight: 600;
+        }
+
+        .bank-card-total {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        .bank-card-breakdown {
+            display: flex;
+            gap: 1rem;
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+
+        .bank-card-breakdown span {
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+        }
+
+        /* Charts Section */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .chart-container {
+            background: var(--bg-card);
+            border-radius: 16px;
+            padding: 1.5rem;
+        }
+
+        .chart-title {
+            font-size: 1rem;
+            margin-bottom: 1rem;
+            color: var(--text-secondary);
+        }
+
+        /* Simple Bar Chart */
+        .bar-chart {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .bar-item {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .bar-label {
+            width: 80px;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        .bar-wrapper {
+            flex: 1;
+            height: 24px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        .bar-fill {
+            height: 100%;
+            border-radius: 12px;
+            transition: width 0.5s ease;
+        }
+
+        .bar-fill.credit { background: var(--credit); }
+        .bar-fill.debit { background: var(--debit); }
+        .bar-fill.pix { background: var(--pix); }
+
+        .bar-value {
+            width: 100px;
+            text-align: right;
+            font-weight: 600;
+            font-family: 'Consolas', monospace;
+        }
+
+        /* Legend */
+        .chart-legend {
+            display: flex;
+            justify-content: center;
+            gap: 1.5rem;
+            margin-top: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.85rem;
+        }
+
+        .legend-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .legend-dot.credit { background: var(--credit); }
+        .legend-dot.debit { background: var(--debit); }
+        .legend-dot.pix { background: var(--pix); }
+
+        /* Month Selector */
+        .month-selector {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            background: var(--bg-secondary);
+            padding: 0.5rem 1rem;
+            border-radius: 12px;
+        }
+
+        .month-nav {
+            width: 32px;
+            height: 32px;
+            border: none;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.1);
+            color: var(--text-primary);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .month-nav:hover {
+            background: var(--accent);
+        }
+
+        .current-month {
+            font-weight: 600;
+            min-width: 150px;
+            text-align: center;
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 3rem;
+            color: var(--text-secondary);
+        }
+
+        .empty-state-icon {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+            opacity: 0.5;
+        }
+
+        .empty-state-text {
+            font-size: 1.1rem;
+            margin-bottom: 1rem;
+        }
+
+        /* Toast Notifications */
+        .toast-container {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            z-index: 2000;
+        }
+
+        .toast {
+            background: var(--bg-secondary);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 12px;
+            padding: 1rem 1.5rem;
+            margin-top: 0.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            animation: slideIn 0.3s ease;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+
+        .toast.success { border-left: 4px solid var(--success); }
+        .toast.error { border-left: 4px solid var(--accent); }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .container {
+                padding: 1rem;
+            }
+
+            .header {
+                padding: 1rem;
+                flex-wrap: wrap;
+                gap: 1rem;
+            }
+
+            .transactions-table {
+                display: block;
+                overflow-x: auto;
+            }
+
+            .bank-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+
+            .filters {
+                flex-direction: column;
+            }
+
+            .section-header {
+                flex-direction: column;
+                gap: 1rem;
+                align-items: flex-start;
+            }
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--bg-primary);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--bg-card);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255,255,255,0.2);
+        }
+
+        /* Donut Chart */
+        .donut-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+        }
+
+        .donut-chart {
+            width: 180px;
+            height: 180px;
+            border-radius: 50%;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .donut-center {
+            position: absolute;
+            width: 100px;
+            height: 100px;
+            background: var(--bg-card);
+            border-radius: 50%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .donut-total-label {
+            font-size: 0.7rem;
+            color: var(--text-secondary);
+        }
+
+        .donut-total-value {
+            font-size: 1rem;
+            font-weight: 700;
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="logo">Fin<span>Control</span></div>
+        <div class="header-actions">
+            <div class="month-selector">
+                <button class="month-nav" onclick="changeMonth(-1)">◀</button>
+                <span class="current-month" id="currentMonth">Junho 2026</span>
+                <button class="month-nav" onclick="changeMonth(1)">▶</button>
+            </div>
+            <button class="btn btn-primary" onclick="openModal()">+ Nova Transação</button>
+            <button class="btn btn-secondary" onclick="exportData()">📥 Exportar</button>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="container">
+        <!-- Summary Cards -->
+        <section class="dashboard-grid">
+            <div class="card">
+                <div class="card-header">
+                    <div>
+                        <p class="card-title">Total Crédito</p>
+                        <p class="card-value negative" id="totalCredit">R$ 0,00</p>
+                    </div>
+                    <div class="card-icon credit">💳</div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-header">
+                    <div>
+                        <p class="card-title">Total Débito</p>
+                        <p class="card-value negative" id="totalDebit">R$ 0,00</p>
+                    </div>
+                    <div class="card-icon debit">🏦</div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-header">
+                    <div>
+                        <p class="card-title">Total PIX</p>
+                        <p class="card-value negative" id="totalPix">R$ 0,00</p>
+                    </div>
+                    <div class="card-icon pix">⚡</div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-header">
+                    <div>
+                        <p class="card-title">Saldo do Mês</p>
+                        <p class="card-value" id="totalBalance">R$ 0,00</p>
+                    </div>
+                    <div class="card-icon total">📊</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Banks Summary -->
+        <section class="section">
+            <div class="section-header">
+                <h2 class="section-title">💰 Resumo por Banco</h2>
+            </div>
+            <div class="bank-summary-grid" id="bankSummary">
+                <!-- Populated by JS -->
+            </div>
+        </section>
+
+        <!-- Charts -->
+        <section class="section">
+            <div class="section-header">
+                <h2 class="section-title">📈 Análises</h2>
+            </div>
+            <div class="charts-grid">
+                <div class="chart-container">
+                    <h3 class="chart-title">Gastos por Método de Pagamento</h3>
+                    <div class="bar-chart" id="paymentChart">
+                        <!-- Populated by JS -->
+                    </div>
+                    <div class="chart-legend">
+                        <div class="legend-item">
+                            <span class="legend-dot credit"></span>
+                            <span>Crédito</span>
+                        </div>
+                        <div class="legend-item">
+                            <span class="legend-dot debit"></span>
+                            <span>Débito</span>
+                        </div>
+                        <div class="legend-item">
+                            <span class="legend-dot pix"></span>
+                            <span>PIX</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <h3 class="chart-title">Distribuição por Categoria</h3>
+                    <div class="donut-container">
+                        <div class="donut-chart" id="categoryDonut">
+                            <div class="donut-center">
+                                <span class="donut-total-label">TOTAL</span>
+                                <span class="donut-total-value" id="donutTotal">R$ 0</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="chart-legend" id="categoryLegend">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Transactions -->
+        <section class="section">
+            <div class="section-header">
+                <h2 class="section-title">📋 Transações</h2>
+            </div>
+            
+            <!-- Filters -->
+            <div class="filters">
+                <div class="filter-group">
+                    <button class="filter-btn active" data-filter="all" onclick="setFilter('type', 'all', this)">Todos</button>
+                    <button class="filter-btn credit" data-filter="credit" onclick="setFilter('type', 'credit', this)">Crédito</button>
+                    <button class="filter-btn debit" data-filter="debit" onclick="setFilter('type', 'debit', this)">Débito</button>
+                    <button class="filter-btn pix" data-filter="pix" onclick="setFilter('type', 'pix', this)">PIX</button>
+                </div>
+                <div class="filter-group">
+                    <select class="form-select" style="width: auto;" onchange="setFilter('bank', this.value)">
+                        <option value="all">Todos os Bancos</option>
+                        <option value="nubank">Nubank</option>
+                        <option value="santander">Santander</option>
+                        <option value="itau">Itaú</option>
+                        <option value="bradesco">Bradesco</option>
+                        <option value="inter">Inter</option>
+                        <option value="caixa">Caixa</option>
+                        <option value="bb">Banco do Brasil</option>
+                        <option value="c6">C6 Bank</option>
+                        <option value="outro">Outro</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Transactions Table -->
+            <div class="card">
+                <table class="transactions-table">
+                    <thead>
+                        <tr>
+                            <th>Data</th>
+                            <th>Descrição</th>
+                            <th>Categoria</th>
+                            <th>Banco</th>
+                            <th>Pagamento</th>
+                            <th>Valor</th>
+                            <th>Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody id="transactionsBody">
+                        <!-- Populated by JS -->
+                    </tbody>
+                </table>
+                <div class="empty-state" id="emptyState" style="display: none;">
+                    <div class="empty-state-icon">📭</div>
+                    <p class="empty-state-text">Nenhuma transação encontrada</p>
+                    <button class="btn btn-primary" onclick="openModal()">Adicionar primeira transação</button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Add Transaction Modal -->
+    <div class="modal-overlay" id="transactionModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h2 class="modal-title" id="modalTitle">Nova Transação</h2>
+                <button class="close-btn" onclick="closeModal()">✕</button>
+            </div>
+            <form id="transactionForm" onsubmit="saveTransaction(event)">
+                <input type="hidden" id="transactionId">
+                
+                <!-- Type Toggle -->
+                <div class="form-group">
+                    <label class="form-label">Tipo</label>
+                    <div class="type-toggle">
+                        <div class="expense-toggle">
+                            <input type="radio" name="transactionType" id="typeExpense" value="expense" checked>
+                            <label for="typeExpense">Despesa</label>
+                        </div>
+                        <div class="income-toggle">
+                            <input type="radio" name="transactionType" id="typeIncome" value="income">
+                            <label for="typeIncome">Receita</label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Descrição</label>
+                    <input type="text" class="form-input" id="description" placeholder="Ex: Supermercado, Salário..." required>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Valor</label>
+                    <input type="number" class="form-input" id="amount" placeholder="0,00" step="0.01" min="0.01" required>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Data</label>
+                    <input type="date" class="form-input" id="date" required>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Categoria</label>
+                    <select class="form-select" id="category" required>
+                        <option value="">Selecione...</option>
+                        <option value="alimentacao">🍔 Alimentação</option>
+                        <option value="transporte">🚗 Transporte</option>
+                        <option value="moradia">🏠 Moradia</option>
+                        <option value="saude">💊 Saúde</option>
+                        <option value="educacao">📚 Educação</option>
+                        <option value="lazer">🎮 Lazer</option>
+                        <option value="compras">🛍️ Compras</option>
+                        <option value="servicos">🔧 Serviços</option>
+                        <option value="salario">💰 Salário</option>
+                        <option value="investimentos">📈 Investimentos</option>
+                        <option value="outros">📦 Outros</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Método de Pagamento</label>
+                    <div class="radio-group">
+                        <div class="radio-option credit">
+                            <input type="radio" name="paymentMethod" id="methodCredit" value="credit" checked>
+                            <label for="methodCredit">💳 Crédito</label>
+                        </div>
+                        <div class="radio-option debit">
+                            <input type="radio" name="paymentMethod" id="methodDebit" value="debit">
+                            <label for="methodDebit">🏦 Débito</label>
+                        </div>
+                        <div class="radio-option pix">
+                            <input type="radio" name="paymentMethod" id="methodPix" value="pix">
+                            <label for="methodPix">⚡ PIX</label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Banco</label>
+                    <div class="bank-grid">
+                        <div class="bank-option">
+                            <input type="radio" name="bank" id="bankNubank" value="nubank" checked>
+                            <label for="bankNubank">
+                                <div class="bank-icon" style="background: var(--nubank); color: white;">Nu</div>
+                                Nubank
+                            </label>
+                        </div>
+                        <div class="bank-option">
+                            <input type="radio" name="bank" id="bankSantander" value="santander">
+                            <label for="bankSantander">
+                                <div class="bank-icon" style="background: var(--santander); color: white;">S</div>
+                                Santander
+                            </label>
+                        </div>
+                        <div class="bank-option">
+                            <input type="radio" name="bank" id="bankItau" value="itau">
+                            <label for="bankItau">
+                                <div class="bank-icon" style="background: var(--itau); color: white;">I</div>
+                                Itaú
+                            </label>
+                        </div>
+                        <div class="bank-option">
+                            <input type="radio" name="bank" id="bankBradesco" value="bradesco">
+                            <label for="bankBradesco">
+                                <div class="bank-icon" style="background: var(--bradesco); color: white;">B</div>
+                                Bradesco
+                            </label>
+                        </div>
+                        <div class="bank-option">
+                            <input type="radio" name="bank" id="bankInter" value="inter">
+                            <label for="bankInter">
+                                <div class="bank-icon" style="background: var(--inter); color: white;">i</div>
+                                Inter
+                            </label>
+                        </div>
+                        <div class="bank-option">
+                            <input type="radio" name="bank" id="bankCaixa" value="caixa">
+                            <label for="bankCaixa">
+                                <div class="bank-icon" style="background: var(--caixa); color: white;">C</div>
+                                Caixa
+                            </label>
+                        </div>
+                        <div class="bank-option">
+                            <input type="radio" name="bank" id="bankBB" value="bb">
+                            <label for="bankBB">
+                                <div class="bank-icon" style="background: var(--bb); color: #333;">BB</div>
+                                Brasil
+                            </label>
+                        </div>
+                        <div class="bank-option">
+                            <input type="radio" name="bank" id="bankC6" value="c6">
+                            <label for="bankC6">
+                                <div class="bank-icon" style="background: var(--c6); color: white; border: 1px solid #333;">C6</div>
+                                C6 Bank
+                            </label>
+                        </div>
+                        <div class="bank-option">
+                            <input type="radio" name="bank" id="bankOutro" value="outro">
+                            <label for="bankOutro">
+                                <div class="bank-icon" style="background: #666; color: white;">+</div>
+                                Outro
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1rem;">
+                    Salvar Transação
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script>
+        // =====================================================
+        // DATA MANAGEMENT
+        // =====================================================
+        
+        const STORAGE_KEY = 'fincontrol_transactions';
+        
+        // Current state
+        let transactions = [];
+        let currentMonth = new Date();
+        let filters = {
+            type: 'all',
+            bank: 'all'
+        };
+
+        // Bank configurations
+        const BANKS = {
+            nubank: { name: 'Nubank', color: '#820ad1' },
+            santander: { name: 'Santander', color: '#ec0000' },
+            itau: { name: 'Itaú', color: '#003366' },
+            bradesco: { name: 'Bradesco', color: '#cc092f' },
+            inter: { name: 'Inter', color: '#ff7a00' },
+            caixa: { name: 'Caixa', color: '#005ca9' },
+            bb: { name: 'Banco do Brasil', color: '#fce303' },
+            c6: { name: 'C6 Bank', color: '#1a1a1a' },
+            outro: { name: 'Outro', color: '#666666' }
+        };
+
+        const CATEGORIES = {
+            alimentacao: { name: 'Alimentação', icon: '🍔', color: '#ff6b6b' },
+            transporte: { name: 'Transporte', icon: '🚗', color: '#4ecdc4' },
+            moradia: { name: 'Moradia', icon: '🏠', color: '#45b7d1' },
+            saude: { name: 'Saúde', icon: '💊', color: '#96ceb4' },
+            educacao: { name: 'Educação', icon: '📚', color: '#9b59b6' },
+            lazer: { name: 'Lazer', icon: '🎮', color: '#f39c12' },
+            compras: { name: 'Compras', icon: '🛍️', color: '#e74c3c' },
+            servicos: { name: 'Serviços', icon: '🔧', color: '#3498db' },
+            salario: { name: 'Salário', icon: '💰', color: '#2ecc71' },
+            investimentos: { name: 'Investimentos', icon: '📈', color: '#1abc9c' },
+            outros: { name: 'Outros', icon: '📦', color: '#95a5a6' }
+        };
+
+        // =====================================================
+        // STORAGE FUNCTIONS
+        // =====================================================
+        
+        function loadTransactions() {
+            const data = localStorage.getItem(STORAGE_KEY);
+            transactions = data ? JSON.parse(data) : [];
+        }
+
+        function saveTransactions() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(transactions));
+        }
+
+        // =====================================================
+        // UTILITY FUNCTIONS
+        // =====================================================
+        
+        function formatCurrency(value) {
+            return new Intl.NumberFormat('pt-BR', {
+                style: 'currency',
+                currency: 'BRL'
+            }).format(value);
+        }
+
+        function formatDate(dateString) {
+            const date = new Date(dateString + 'T00:00:00');
+            return date.toLocaleDateString('pt-BR');
+        }
+
+        function generateId() {
+            return Date.now().toString(36) + Math.random().toString(36).substr(2);
+        }
+
+        function getMonthTransactions() {
+            const year = currentMonth.getFullYear();
+            const month = currentMonth.getMonth();
+            
+            return transactions.filter(t => {
+                const date = new Date(t.date + 'T00:00:00');
+                return date.getFullYear() === year && date.getMonth() === month;
+            });
+        }
+
+        function getFilteredTransactions() {
+            let filtered = getMonthTransactions();
+            
+            if (filters.type !== 'all') {
+                filtered = filtered.filter(t => t.paymentMethod === filters.type);
+            }
+            
+            if (filters.bank !== 'all') {
+                filtered = filtered.filter(t => t.bank === filters.bank);
+            }
+            
+            // Sort by date descending
+            filtered.sort((a, b) => new Date(b.date) - new Date(a.date));
+            
+            return filtered;
+        }
+
+        // =====================================================
+        // UI UPDATE FUNCTIONS
+        // =====================================================
+        
+        function updateMonthDisplay() {
+            const months = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 
+                           'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+            document.getElementById('currentMonth').textContent = 
+                `${months[currentMonth.getMonth()]} ${currentMonth.getFullYear()}`;
+        }
+
+        function updateSummaryCards() {
+            const monthTransactions = getMonthTransactions();
+            
+            let creditTotal = 0;
+            let debitTotal = 0;
+            let pixTotal = 0;
+            let income = 0;
+            let expense = 0;
+
+            monthTransactions.forEach(t => {
+                const amount = parseFloat(t.amount);
+                
+                if (t.type === 'income') {
+                    income += amount;
+                } else {
+                    expense += amount;
+                    
+                    if (t.paymentMethod === 'credit') creditTotal += amount;
+                    else if (t.paymentMethod === 'debit') debitTotal += amount;
+                    else if (t.paymentMethod === 'pix') pixTotal += amount;
+                }
+            });
+
+            document.getElementById('totalCredit').textContent = formatCurrency(creditTotal);
+            document.getElementById('totalDebit').textContent = formatCurrency(debitTotal);
+            document.getElementById('totalPix').textContent = formatCurrency(pixTotal);
+            
+            const balance = income - expense;
+            const balanceEl = document.getElementById('totalBalance');
+            balanceEl.textContent = formatCurrency(balance);
+            balanceEl.className = `card-value ${balance >= 0 ? 'positive' : 'negative'}`;
+        }
+
+        function updateBankSummary() {
+            const monthTransactions = getMonthTransactions();
+            const bankTotals = {};
+
+            // Calculate totals per bank
+            monthTransactions.forEach(t => {
+                if (t.type === 'expense') {
+                    if (!bankTotals[t.bank]) {
+                        bankTotals[t.bank] = { total: 0, credit: 0, debit: 0, pix: 0 };
+                    }
+                    const amount = parseFloat(t.amount);
+                    bankTotals[t.bank].total += amount;
+                    bankTotals[t.bank][t.paymentMethod] += amount;
+                }
+            });
+
+            const container = document.getElementById('bankSummary');
+            
+            if (Object.keys(bankTotals).length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state" style="grid-column: 1 / -1; padding: 2rem;">
+                        <p style="color: var(--text-secondary);">Nenhum gasto registrado neste mês</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = Object.entries(bankTotals)
+                .sort((a, b) => b[1].total - a[1].total)
+                .map(([bank, data]) => `
+                    <div class="bank-card ${bank}">
+                        <div class="bank-card-header">
+                            <span class="bank-card-name">${BANKS[bank]?.name || bank}</span>
+                            <span class="bank-tag ${bank}">${bank.toUpperCase()}</span>
+                        </div>
+                        <div class="bank-card-total">${formatCurrency(data.total)}</div>
+                        <div class="bank-card-breakdown">
+                            ${data.credit > 0 ? `<span>💳 ${formatCurrency(data.credit)}</span>` : ''}
+                            ${data.debit > 0 ? `<span>🏦 ${formatCurrency(data.debit)}</span>` : ''}
+                            ${data.pix > 0 ? `<span>⚡ ${formatCurrency(data.pix)}</span>` : ''}
+                        </div>
+                    </div>
+                `).join('');
+        }
+
+        function updatePaymentChart() {
+            const monthTransactions = getMonthTransactions();
+            let totals = { credit: 0, debit: 0, pix: 0 };
+            
+            monthTransactions.forEach(t => {
+                if (t.type === 'expense') {
+                    totals[t.paymentMethod] += parseFloat(t.amount);
+                }
+            });
+
+            const max = Math.max(totals.credit, totals.debit, totals.pix, 1);
+            
+            document.getElementById('paymentChart').innerHTML = `
+                <div class="bar-item">
+                    <span class="bar-label">Crédito</span>
+                    <div class="bar-wrapper">
+                        <div class="bar-fill credit" style="width: ${(totals.credit / max) * 100}%"></div>
+                    </div>
+                    <span class="bar-value">${formatCurrency(totals.credit)}</span>
+                </div>
+                <div class="bar-item">
+                    <span class="bar-label">Débito</span>
+                    <div class="bar-wrapper">
+                        <div class="bar-fill debit" style="width: ${(totals.debit / max) * 100}%"></div>
+                    </div>
+                    <span class="bar-value">${formatCurrency(totals.debit)}</span>
+                </div>
+                <div class="bar-item">
+                    <span class="bar-label">PIX</span>
+                    <div class="bar-wrapper">
+                        <div class="bar-fill pix" style="width: ${(totals.pix / max) * 100}%"></div>
+                    </div>
+                    <span class="bar-value">${formatCurrency(totals.pix)}</span>
+                </div>
+            `;
+        }
+
+        function updateCategoryChart() {
+            const monthTransactions = getMonthTransactions();
+            const categoryTotals = {};
+            let total = 0;
+
+            monthTransactions.forEach(t => {
+                if (t.type === 'expense') {
+                    const amount = parseFloat(t.amount);
+                    categoryTotals[t.category] = (categoryTotals[t.category] || 0) + amount;
+                    total += amount;
+                }
+            });
+
+            // Update donut total
+            document.getElementById('donutTotal').textContent = formatCurrency(total);
+
+            // Create conic gradient for donut
+            const sorted = Object.entries(categoryTotals).sort((a, b) => b[1] - a[1]);
+            let gradientParts = [];
+            let currentAngle = 0;
+
+            sorted.forEach(([cat, amount]) => {
+                const percentage = (amount / total) * 100;
+                const color = CATEGORIES[cat]?.color || '#666';
+                gradientParts.push(`${color} ${currentAngle}% ${currentAngle + percentage}%`);
+                currentAngle += percentage;
+            });
+
+            const donut = document.getElementById('categoryDonut');
+            if (total > 0) {
+                donut.style.background = `conic-gradient(${gradientParts.join(', ')})`;
+            } else {
+                donut.style.background = 'rgba(255,255,255,0.1)';
+            }
+
+            // Update legend
+            document.getElementById('categoryLegend').innerHTML = sorted.slice(0, 5).map(([cat, amount]) => `
+                <div class="legend-item">
+                    <span class="legend-dot" style="background: ${CATEGORIES[cat]?.color || '#666'}"></span>
+                    <span>${CATEGORIES[cat]?.icon || ''} ${CATEGORIES[cat]?.name || cat}: ${formatCurrency(amount)}</span>
+                </div>
+            `).join('');
+        }
+
+        function updateTransactionsTable() {
+            const filtered = getFilteredTransactions();
+            const tbody = document.getElementById('transactionsBody');
+            const emptyState = document.getElementById('emptyState');
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = '';
+                emptyState.style.display = 'block';
+                return;
+            }
+
+            emptyState.style.display = 'none';
+            
+            tbody.innerHTML = filtered.map(t => `
+                <tr>
+                    <td>${formatDate(t.date)}</td>
+                    <td>
+                        <div class="transaction-desc">${t.description}</div>
+                    </td>
+                    <td>
+                        <span class="transaction-category">
+                            ${CATEGORIES[t.category]?.icon || ''} ${CATEGORIES[t.category]?.name || t.category}
+                        </span>
+                    </td>
+                    <td><span class="bank-tag ${t.bank}">${BANKS[t.bank]?.name || t.bank}</span></td>
+                    <td><span class="payment-tag ${t.paymentMethod}">
+                        ${t.paymentMethod === 'credit' ? '💳 Crédito' : 
+                          t.paymentMethod === 'debit' ? '🏦 Débito' : '⚡ PIX'}
+                    </span></td>
+                    <td>
+                        <span class="transaction-amount ${t.type === 'income' ? 'income' : 'expense'}">
+                            ${t.type === 'income' ? '+' : '-'} ${formatCurrency(t.amount)}
+                        </span>
+                    </td>
+                    <td>
+                        <div class="transaction-actions">
+                            <button class="action-btn" onclick="editTransaction('${t.id}')" title="Editar">✏️</button>
+                            <button class="action-btn delete" onclick="deleteTransaction('${t.id}')" title="Excluir">🗑️</button>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function updateAll() {
+            updateMonthDisplay();
+            updateSummaryCards();
+            updateBankSummary();
+            updatePaymentChart();
+            updateCategoryChart();
+            updateTransactionsTable();
+        }
+
+        // =====================================================
+        // EVENT HANDLERS
+        // =====================================================
+        
+        function changeMonth(delta) {
+            currentMonth.setMonth(currentMonth.getMonth() + delta);
+            updateAll();
+        }
+
+        function setFilter(filterType, value, element) {
+            filters[filterType] = value;
+            
+            if (filterType === 'type') {
+                document.querySelectorAll('.filter-group:first-child .filter-btn').forEach(btn => {
+                    btn.classList.remove('active');
+                });
+                element.classList.add('active');
+            }
+            
+            updateTransactionsTable();
+        }
+
+        function openModal(transactionId = null) {
+            const modal = document.getElementById('transactionModal');
+            const form = document.getElementById('transactionForm');
+            const title = document.getElementById('modalTitle');
+            
+            form.reset();
+            document.getElementById('date').value = new Date().toISOString().split('T')[0];
+            document.getElementById('transactionId').value = '';
+            
+            if (transactionId) {
+                const transaction = transactions.find(t => t.id === transactionId);
+                if (transaction) {
+                    title.textContent = 'Editar Transação';
+                    document.getElementById('transactionId').value = transaction.id;
+                    document.getElementById('description').value = transaction.description;
+                    document.getElementById('amount').value = transaction.amount;
+                    document.getElementById('date').value = transaction.date;
+                    document.getElementById('category').value = transaction.category;
+                    document.querySelector(`input[name="transactionType"][value="${transaction.type}"]`).checked = true;
+                    document.querySelector(`input[name="paymentMethod"][value="${transaction.paymentMethod}"]`).checked = true;
+                    document.querySelector(`input[name="bank"][value="${transaction.bank}"]`).checked = true;
+                }
+            } else {
+                title.textContent = 'Nova Transação';
+            }
+            
+            modal.classList.add('active');
+        }
+
+        function closeModal() {
+            document.getElementById('transactionModal').classList.remove('active');
+        }
+
+        function saveTransaction(event) {
+            event.preventDefault();
+            
+            const id = document.getElementById('transactionId').value;
+            const transaction = {
+                id: id || generateId(),
+                description: document.getElementById('description').value,
+                amount: parseFloat(document.getElementById('amount').value),
+                date: document.getElementById('date').value,
+                category: document.getElementById('category').value,
+                type: document.querySelector('input[name="transactionType"]:checked').value,
+                paymentMethod: document.querySelector('input[name="paymentMethod"]:checked').value,
+                bank: document.querySelector('input[name="bank"]:checked').value
+            };
+
+            if (id) {
+                const index = transactions.findIndex(t => t.id === id);
+                if (index !== -1) {
+                    transactions[index] = transaction;
+                    showToast('Transação atualizada com sucesso!', 'success');
+                }
+            } else {
+                transactions.push(transaction);
+                showToast('Transação adicionada com sucesso!', 'success');
+            }
+
+            saveTransactions();
+            closeModal();
+            updateAll();
+        }
+
+        function editTransaction(id) {
+            openModal(id);
+        }
+
+        function deleteTransaction(id) {
+            if (confirm('Tem certeza que deseja excluir esta transação?')) {
+                transactions = transactions.filter(t => t.id !== id);
+                saveTransactions();
+                updateAll();
+                showToast('Transação excluída!', 'success');
+            }
+        }
+
+        function exportData() {
+            const data = {
+                exportDate: new Date().toISOString(),
+                transactions: transactions
+            };
+            
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `fincontrol_backup_${new Date().toISOString().split('T')[0]}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            
+            showToast('Dados exportados com sucesso!', 'success');
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.innerHTML = `
+                <span>${type === 'success' ? '✅' : '❌'}</span>
+                <span>${message}</span>
+            `;
+            container.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // Close modal on overlay click
+        document.getElementById('transactionModal').addEventListener('click', (e) => {
+            if (e.target.classList.contains('modal-overlay')) {
+                closeModal();
+            }
+        });
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeModal();
+            if (e.key === 'n' && e.ctrlKey) {
+                e.preventDefault();
+                openModal();
+            }
+        });
+
+        // =====================================================
+        // INITIALIZATION
+        // =====================================================
+        
+        document.addEventListener('DOMContentLoaded', () => {
+            loadTransactions();
+            updateAll();
+            
+            // Add some sample data if empty (for demonstration)
+            if (transactions.length === 0) {
+                const sampleData = [
+                    { description: 'Supermercado Extra', amount: 387.45, category: 'alimentacao', type: 'expense', paymentMethod: 'credit', bank: 'nubank', date: '2026-06-20' },
+                    { description: 'Uber', amount: 28.90, category: 'transporte', type: 'expense', paymentMethod: 'pix', bank: 'nubank', date: '2026-06-19' },
+                    { description: 'Salário', amount: 5500.00, category: 'salario', type: 'income', paymentMethod: 'pix', bank: 'itau', date: '2026-06-05' },
+                    { description: 'Netflix', amount: 55.90, category: 'lazer', type: 'expense', paymentMethod: 'credit', bank: 'nubank', date: '2026-06-15' },
+                    { description: 'Farmácia', amount: 89.00, category: 'saude', type: 'expense', paymentMethod: 'debit', bank: 'santander', date: '2026-06-18' },
+                    { description: 'Aluguel', amount: 1800.00, category: 'moradia', type: 'expense', paymentMethod: 'pix', bank: 'itau', date: '2026-06-01' },
+                    { description: 'iFood', amount: 67.80, category: 'alimentacao', type: 'expense', paymentMethod: 'credit', bank: 'inter', date: '2026-06-21' },
+                    { description: 'Conta de Luz', amount: 245.30, category: 'moradia', type: 'expense', paymentMethod: 'debit', bank: 'bradesco', date: '2026-06-10' },
+                    { description: 'Gasolina', amount: 200.00, category: 'transporte', type: 'expense', paymentMethod: 'credit', bank: 'santander', date: '2026-06-17' },
+                    { description: 'Curso Udemy', amount: 27.90, category: 'educacao', type: 'expense', paymentMethod: 'pix', bank: 'c6', date: '2026-06-12' }
+                ];
+                
+                sampleData.forEach(t => {
+                    transactions.push({ ...t, id: generateId() });
+                });
+                
+                saveTransactions();
+                updateAll();
+            }
+        });
+    </script>
+</body>
+</html>
