@@ -3,6 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+    <meta name="referrer" content="no-referrer">
     <title>FinControl - Controle Financeiro Pessoal</title>
     <style>
         * {
@@ -1237,13 +1239,60 @@
             outros: { name: 'Outros', icon: '📦', color: '#95a5a6' }
         };
 
+        const TRANSACTION_TYPES = ['expense', 'income'];
+        const PAYMENT_METHODS = ['credit', 'debit', 'pix'];
+        const MAX_DESCRIPTION_LENGTH = 120;
+        const MAX_AMOUNT = 1e12;
+
+        // =====================================================
+        // VALIDATION / ESCAPING
+        // =====================================================
+
+        function escapeHtml(value) {
+            return String(value ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function sanitizeTransaction(raw) {
+            if (!raw || typeof raw !== 'object') return null;
+
+            const amount = Number(raw.amount);
+            if (!Number.isFinite(amount) || amount <= 0 || amount > MAX_AMOUNT) return null;
+
+            const date = typeof raw.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.date) ? raw.date : null;
+            if (!date || Number.isNaN(new Date(date + 'T00:00:00').getTime())) return null;
+
+            const description = String(raw.description ?? '').trim().slice(0, MAX_DESCRIPTION_LENGTH);
+            if (!description) return null;
+
+            const category = Object.prototype.hasOwnProperty.call(CATEGORIES, raw.category) ? raw.category : 'outros';
+            const bank = Object.prototype.hasOwnProperty.call(BANKS, raw.bank) ? raw.bank : 'outro';
+            const type = TRANSACTION_TYPES.includes(raw.type) ? raw.type : 'expense';
+            const paymentMethod = PAYMENT_METHODS.includes(raw.paymentMethod) ? raw.paymentMethod : 'credit';
+            const id = typeof raw.id === 'string' && /^[A-Za-z0-9]{1,64}$/.test(raw.id) ? raw.id : generateId();
+
+            return { id, description, amount, date, category, bank, type, paymentMethod };
+        }
+
         // =====================================================
         // STORAGE FUNCTIONS
         // =====================================================
         
         function loadTransactions() {
-            const data = localStorage.getItem(STORAGE_KEY);
-            transactions = data ? JSON.parse(data) : [];
+            transactions = [];
+            let parsed;
+            try {
+                parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+            } catch (err) {
+                showToast('Dados salvos inválidos foram ignorados.', 'error');
+                return;
+            }
+            if (!Array.isArray(parsed)) return;
+            transactions = parsed.map(sanitizeTransaction).filter(Boolean);
         }
 
         function saveTransactions() {
@@ -1371,10 +1420,10 @@
             container.innerHTML = Object.entries(bankTotals)
                 .sort((a, b) => b[1].total - a[1].total)
                 .map(([bank, data]) => `
-                    <div class="bank-card ${bank}">
+                    <div class="bank-card ${escapeHtml(bank)}">
                         <div class="bank-card-header">
-                            <span class="bank-card-name">${BANKS[bank]?.name || bank}</span>
-                            <span class="bank-tag ${bank}">${bank.toUpperCase()}</span>
+                            <span class="bank-card-name">${escapeHtml(BANKS[bank]?.name || bank)}</span>
+                            <span class="bank-tag ${escapeHtml(bank)}">${escapeHtml(String(bank).toUpperCase())}</span>
                         </div>
                         <div class="bank-card-total">${formatCurrency(data.total)}</div>
                         <div class="bank-card-breakdown">
@@ -1462,7 +1511,7 @@
             document.getElementById('categoryLegend').innerHTML = sorted.slice(0, 5).map(([cat, amount]) => `
                 <div class="legend-item">
                     <span class="legend-dot" style="background: ${CATEGORIES[cat]?.color || '#666'}"></span>
-                    <span>${CATEGORIES[cat]?.icon || ''} ${CATEGORIES[cat]?.name || cat}: ${formatCurrency(amount)}</span>
+                    <span>${CATEGORIES[cat]?.icon || ''} ${escapeHtml(CATEGORIES[cat]?.name || cat)}: ${formatCurrency(amount)}</span>
                 </div>
             `).join('');
         }
@@ -1484,15 +1533,15 @@
                 <tr>
                     <td>${formatDate(t.date)}</td>
                     <td>
-                        <div class="transaction-desc">${t.description}</div>
+                        <div class="transaction-desc">${escapeHtml(t.description)}</div>
                     </td>
                     <td>
                         <span class="transaction-category">
-                            ${CATEGORIES[t.category]?.icon || ''} ${CATEGORIES[t.category]?.name || t.category}
+                            ${CATEGORIES[t.category]?.icon || ''} ${escapeHtml(CATEGORIES[t.category]?.name || t.category)}
                         </span>
                     </td>
-                    <td><span class="bank-tag ${t.bank}">${BANKS[t.bank]?.name || t.bank}</span></td>
-                    <td><span class="payment-tag ${t.paymentMethod}">
+                    <td><span class="bank-tag ${escapeHtml(t.bank)}">${escapeHtml(BANKS[t.bank]?.name || t.bank)}</span></td>
+                    <td><span class="payment-tag ${escapeHtml(t.paymentMethod)}">
                         ${t.paymentMethod === 'credit' ? '💳 Crédito' : 
                           t.paymentMethod === 'debit' ? '🏦 Débito' : '⚡ PIX'}
                     </span></td>
@@ -1503,12 +1552,20 @@
                     </td>
                     <td>
                         <div class="transaction-actions">
-                            <button class="action-btn" onclick="editTransaction('${t.id}')" title="Editar">✏️</button>
-                            <button class="action-btn delete" onclick="deleteTransaction('${t.id}')" title="Excluir">🗑️</button>
+                            <button class="action-btn" data-action="edit" data-id="${escapeHtml(t.id)}" title="Editar">✏️</button>
+                            <button class="action-btn delete" data-action="delete" data-id="${escapeHtml(t.id)}" title="Excluir">🗑️</button>
                         </div>
                     </td>
                 </tr>
             `).join('');
+
+            tbody.querySelectorAll('button[data-action]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const id = btn.dataset.id;
+                    if (btn.dataset.action === 'edit') editTransaction(id);
+                    else deleteTransaction(id);
+                });
+            });
         }
 
         function updateAll() {
@@ -1579,7 +1636,7 @@
             event.preventDefault();
             
             const id = document.getElementById('transactionId').value;
-            const transaction = {
+            const transaction = sanitizeTransaction({
                 id: id || generateId(),
                 description: document.getElementById('description').value,
                 amount: parseFloat(document.getElementById('amount').value),
@@ -1588,7 +1645,12 @@
                 type: document.querySelector('input[name="transactionType"]:checked').value,
                 paymentMethod: document.querySelector('input[name="paymentMethod"]:checked').value,
                 bank: document.querySelector('input[name="bank"]:checked').value
-            };
+            });
+
+            if (!transaction) {
+                showToast('Preencha descrição, valor e data válidos.', 'error');
+                return;
+            }
 
             if (id) {
                 const index = transactions.findIndex(t => t.id === id);
@@ -1642,7 +1704,7 @@
             toast.className = `toast ${type}`;
             toast.innerHTML = `
                 <span>${type === 'success' ? '✅' : '❌'}</span>
-                <span>${message}</span>
+                <span>${escapeHtml(message)}</span>
             `;
             container.appendChild(toast);
             
