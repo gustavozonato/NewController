@@ -1237,17 +1237,102 @@
             outros: { name: 'Outros', icon: '📦', color: '#95a5a6' }
         };
 
+        const PAYMENT_METHODS = ['credit', 'debit', 'pix'];
+        const TRANSACTION_TYPES = ['expense', 'income'];
+
+        // True while localStorage reads/writes are working. When false the app
+        // stays usable in memory but never overwrites data it failed to read.
+        let storageAvailable = true;
+
         // =====================================================
         // STORAGE FUNCTIONS
         // =====================================================
-        
-        function loadTransactions() {
-            const data = localStorage.getItem(STORAGE_KEY);
-            transactions = data ? JSON.parse(data) : [];
+
+        function reportError(message, error) {
+            console.error(message, error);
+            showToast(message, 'error');
         }
 
+        function isValidTransaction(t) {
+            return !!t
+                && typeof t === 'object'
+                && typeof t.description === 'string'
+                && typeof t.date === 'string'
+                && !Number.isNaN(Date.parse(`${t.date}T00:00:00`))
+                && Number.isFinite(Number(t.amount))
+                && TRANSACTION_TYPES.includes(t.type)
+                && PAYMENT_METHODS.includes(t.paymentMethod)
+                && typeof t.bank === 'string' && t.bank.length > 0;
+        }
+
+        function normalizeTransaction(t) {
+            return {
+                ...t,
+                id: typeof t.id === 'string' && t.id ? t.id : generateId(),
+                amount: Number(t.amount),
+                category: typeof t.category === 'string' && t.category ? t.category : 'outros'
+            };
+        }
+
+        function loadTransactions() {
+            transactions = [];
+
+            let raw;
+            try {
+                raw = localStorage.getItem(STORAGE_KEY);
+            } catch (error) {
+                storageAvailable = false;
+                reportError('Não foi possível acessar o armazenamento local. As alterações não serão salvas.', error);
+                return;
+            }
+
+            if (!raw) return;
+
+            let parsed;
+            try {
+                parsed = JSON.parse(raw);
+            } catch (error) {
+                storageAvailable = false;
+                reportError('Dados salvos estão corrompidos e não puderam ser lidos. Nada será sobrescrito.', error);
+                return;
+            }
+
+            if (!Array.isArray(parsed)) {
+                storageAvailable = false;
+                reportError('Dados salvos têm formato inesperado e não puderam ser lidos.', parsed);
+                return;
+            }
+
+            const valid = parsed.filter(isValidTransaction).map(normalizeTransaction);
+            const discarded = parsed.length - valid.length;
+            transactions = valid;
+
+            if (discarded > 0) {
+                reportError(`${discarded} transação(ões) inválida(s) foram ignoradas ao carregar os dados.`);
+            }
+        }
+
+        // Returns true when the data was persisted; callers must handle false.
         function saveTransactions() {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(transactions));
+            if (!storageAvailable) {
+                reportError('Armazenamento local indisponível: a alteração vale apenas para esta sessão.');
+                return false;
+            }
+
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(transactions));
+                return true;
+            } catch (error) {
+                const quotaExceeded = error instanceof DOMException
+                    && (error.name === 'QuotaExceededError' || error.name === 'NS_ERROR_DOM_QUOTA_REACHED');
+                reportError(
+                    quotaExceeded
+                        ? 'Espaço de armazenamento esgotado: a alteração não foi salva.'
+                        : 'Não foi possível salvar a alteração.',
+                    error
+                );
+                return false;
+            }
         }
 
         // =====================================================
@@ -1255,15 +1340,37 @@
         // =====================================================
         
         function formatCurrency(value) {
+            const amount = Number(value);
             return new Intl.NumberFormat('pt-BR', {
                 style: 'currency',
                 currency: 'BRL'
-            }).format(value);
+            }).format(Number.isFinite(amount) ? amount : 0);
         }
 
         function formatDate(dateString) {
             const date = new Date(dateString + 'T00:00:00');
+            if (Number.isNaN(date.getTime())) {
+                console.warn('Data inválida em transação:', dateString);
+                return '—';
+            }
             return date.toLocaleDateString('pt-BR');
+        }
+
+        function escapeHtml(value) {
+            return String(value).replace(/[&<>"']/g, char => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[char]));
+        }
+
+        // Amounts coming from storage may be malformed; skip them instead of
+        // silently poisoning every total with NaN.
+        function transactionAmount(t) {
+            const amount = Number(t.amount);
+            if (!Number.isFinite(amount)) {
+                console.warn('Valor inválido em transação, ignorado:', t);
+                return null;
+            }
+            return amount;
         }
 
         function generateId() {
@@ -1318,8 +1425,9 @@
             let expense = 0;
 
             monthTransactions.forEach(t => {
-                const amount = parseFloat(t.amount);
-                
+                const amount = transactionAmount(t);
+                if (amount === null) return;
+
                 if (t.type === 'income') {
                     income += amount;
                 } else {
@@ -1347,14 +1455,21 @@
 
             // Calculate totals per bank
             monthTransactions.forEach(t => {
-                if (t.type === 'expense') {
-                    if (!bankTotals[t.bank]) {
-                        bankTotals[t.bank] = { total: 0, credit: 0, debit: 0, pix: 0 };
-                    }
-                    const amount = parseFloat(t.amount);
-                    bankTotals[t.bank].total += amount;
-                    bankTotals[t.bank][t.paymentMethod] += amount;
+                if (t.type !== 'expense') return;
+
+                const amount = transactionAmount(t);
+                if (amount === null) return;
+
+                if (!PAYMENT_METHODS.includes(t.paymentMethod)) {
+                    console.warn('Forma de pagamento desconhecida, ignorada:', t);
+                    return;
                 }
+
+                if (!bankTotals[t.bank]) {
+                    bankTotals[t.bank] = { total: 0, credit: 0, debit: 0, pix: 0 };
+                }
+                bankTotals[t.bank].total += amount;
+                bankTotals[t.bank][t.paymentMethod] += amount;
             });
 
             const container = document.getElementById('bankSummary');
@@ -1373,8 +1488,8 @@
                 .map(([bank, data]) => `
                     <div class="bank-card ${bank}">
                         <div class="bank-card-header">
-                            <span class="bank-card-name">${BANKS[bank]?.name || bank}</span>
-                            <span class="bank-tag ${bank}">${bank.toUpperCase()}</span>
+                            <span class="bank-card-name">${escapeHtml(BANKS[bank]?.name || bank)}</span>
+                            <span class="bank-tag ${escapeHtml(bank)}">${escapeHtml(bank.toUpperCase())}</span>
                         </div>
                         <div class="bank-card-total">${formatCurrency(data.total)}</div>
                         <div class="bank-card-breakdown">
@@ -1391,9 +1506,16 @@
             let totals = { credit: 0, debit: 0, pix: 0 };
             
             monthTransactions.forEach(t => {
-                if (t.type === 'expense') {
-                    totals[t.paymentMethod] += parseFloat(t.amount);
+                if (t.type !== 'expense') return;
+
+                const amount = transactionAmount(t);
+                if (amount === null) return;
+
+                if (!PAYMENT_METHODS.includes(t.paymentMethod)) {
+                    console.warn('Forma de pagamento desconhecida, ignorada:', t);
+                    return;
                 }
+                totals[t.paymentMethod] += amount;
             });
 
             const max = Math.max(totals.credit, totals.debit, totals.pix, 1);
@@ -1429,11 +1551,13 @@
             let total = 0;
 
             monthTransactions.forEach(t => {
-                if (t.type === 'expense') {
-                    const amount = parseFloat(t.amount);
-                    categoryTotals[t.category] = (categoryTotals[t.category] || 0) + amount;
-                    total += amount;
-                }
+                if (t.type !== 'expense') return;
+
+                const amount = transactionAmount(t);
+                if (amount === null) return;
+
+                categoryTotals[t.category] = (categoryTotals[t.category] || 0) + amount;
+                total += amount;
             });
 
             // Update donut total
@@ -1461,8 +1585,8 @@
             // Update legend
             document.getElementById('categoryLegend').innerHTML = sorted.slice(0, 5).map(([cat, amount]) => `
                 <div class="legend-item">
-                    <span class="legend-dot" style="background: ${CATEGORIES[cat]?.color || '#666'}"></span>
-                    <span>${CATEGORIES[cat]?.icon || ''} ${CATEGORIES[cat]?.name || cat}: ${formatCurrency(amount)}</span>
+                    <span class="legend-dot" style="background: ${escapeHtml(CATEGORIES[cat]?.color || '#666')}"></span>
+                    <span>${CATEGORIES[cat]?.icon || ''} ${escapeHtml(CATEGORIES[cat]?.name || cat)}: ${formatCurrency(amount)}</span>
                 </div>
             `).join('');
         }
@@ -1484,15 +1608,15 @@
                 <tr>
                     <td>${formatDate(t.date)}</td>
                     <td>
-                        <div class="transaction-desc">${t.description}</div>
+                        <div class="transaction-desc">${escapeHtml(t.description)}</div>
                     </td>
                     <td>
                         <span class="transaction-category">
-                            ${CATEGORIES[t.category]?.icon || ''} ${CATEGORIES[t.category]?.name || t.category}
+                            ${CATEGORIES[t.category]?.icon || ''} ${escapeHtml(CATEGORIES[t.category]?.name || t.category)}
                         </span>
                     </td>
-                    <td><span class="bank-tag ${t.bank}">${BANKS[t.bank]?.name || t.bank}</span></td>
-                    <td><span class="payment-tag ${t.paymentMethod}">
+                    <td><span class="bank-tag ${escapeHtml(t.bank)}">${escapeHtml(BANKS[t.bank]?.name || t.bank)}</span></td>
+                    <td><span class="payment-tag ${escapeHtml(t.paymentMethod)}">
                         ${t.paymentMethod === 'credit' ? '💳 Crédito' : 
                           t.paymentMethod === 'debit' ? '🏦 Débito' : '⚡ PIX'}
                     </span></td>
@@ -1503,21 +1627,33 @@
                     </td>
                     <td>
                         <div class="transaction-actions">
-                            <button class="action-btn" onclick="editTransaction('${t.id}')" title="Editar">✏️</button>
-                            <button class="action-btn delete" onclick="deleteTransaction('${t.id}')" title="Excluir">🗑️</button>
+                            <button class="action-btn" onclick="editTransaction('${escapeHtml(t.id)}')" title="Editar">✏️</button>
+                            <button class="action-btn delete" onclick="deleteTransaction('${escapeHtml(t.id)}')" title="Excluir">🗑️</button>
                         </div>
                     </td>
                 </tr>
             `).join('');
         }
 
+        // Each section is rendered independently so a failure in one widget
+        // surfaces an error instead of leaving the whole dashboard blank.
         function updateAll() {
-            updateMonthDisplay();
-            updateSummaryCards();
-            updateBankSummary();
-            updatePaymentChart();
-            updateCategoryChart();
-            updateTransactionsTable();
+            const sections = [
+                ['cabeçalho do mês', updateMonthDisplay],
+                ['resumo', updateSummaryCards],
+                ['resumo por banco', updateBankSummary],
+                ['gráfico de pagamentos', updatePaymentChart],
+                ['gráfico de categorias', updateCategoryChart],
+                ['tabela de transações', updateTransactionsTable]
+            ];
+
+            sections.forEach(([label, render]) => {
+                try {
+                    render();
+                } catch (error) {
+                    reportError(`Erro ao atualizar ${label}.`, error);
+                }
+            });
         }
 
         // =====================================================
@@ -1553,17 +1689,20 @@
             
             if (transactionId) {
                 const transaction = transactions.find(t => t.id === transactionId);
-                if (transaction) {
-                    title.textContent = 'Editar Transação';
-                    document.getElementById('transactionId').value = transaction.id;
-                    document.getElementById('description').value = transaction.description;
-                    document.getElementById('amount').value = transaction.amount;
-                    document.getElementById('date').value = transaction.date;
-                    document.getElementById('category').value = transaction.category;
-                    document.querySelector(`input[name="transactionType"][value="${transaction.type}"]`).checked = true;
-                    document.querySelector(`input[name="paymentMethod"][value="${transaction.paymentMethod}"]`).checked = true;
-                    document.querySelector(`input[name="bank"][value="${transaction.bank}"]`).checked = true;
+                if (!transaction) {
+                    reportError('Transação não encontrada.');
+                    return;
                 }
+
+                title.textContent = 'Editar Transação';
+                document.getElementById('transactionId').value = transaction.id;
+                document.getElementById('description').value = transaction.description;
+                document.getElementById('amount').value = transaction.amount;
+                document.getElementById('date').value = transaction.date;
+                document.getElementById('category').value = transaction.category;
+                checkRadio('transactionType', transaction.type);
+                checkRadio('paymentMethod', transaction.paymentMethod);
+                checkRadio('bank', transaction.bank);
             } else {
                 title.textContent = 'Nova Transação';
             }
@@ -1575,33 +1714,68 @@
             document.getElementById('transactionModal').classList.remove('active');
         }
 
+        // A missing option in stored data must not abort the whole form fill.
+        function checkRadio(name, value) {
+            const input = document.querySelector(`input[name="${name}"][value="${value}"]`);
+            if (!input) {
+                console.warn(`Opção desconhecida para "${name}":`, value);
+                return false;
+            }
+            input.checked = true;
+            return true;
+        }
+
+        function readRadio(name) {
+            const input = document.querySelector(`input[name="${name}"]:checked`);
+            return input ? input.value : null;
+        }
+
         function saveTransaction(event) {
             event.preventDefault();
-            
+
             const id = document.getElementById('transactionId').value;
-            const transaction = {
-                id: id || generateId(),
-                description: document.getElementById('description').value,
-                amount: parseFloat(document.getElementById('amount').value),
-                date: document.getElementById('date').value,
-                category: document.getElementById('category').value,
-                type: document.querySelector('input[name="transactionType"]:checked').value,
-                paymentMethod: document.querySelector('input[name="paymentMethod"]:checked').value,
-                bank: document.querySelector('input[name="bank"]:checked').value
-            };
+            const description = document.getElementById('description').value.trim();
+            const amount = Number(document.getElementById('amount').value);
+            const date = document.getElementById('date').value;
+            const category = document.getElementById('category').value;
+            const type = readRadio('transactionType');
+            const paymentMethod = readRadio('paymentMethod');
+            const bank = readRadio('bank');
+
+            if (!description) return reportError('Informe a descrição da transação.');
+            if (!Number.isFinite(amount) || amount <= 0) return reportError('Informe um valor válido maior que zero.');
+            if (!date || Number.isNaN(Date.parse(`${date}T00:00:00`))) return reportError('Informe uma data válida.');
+            if (!category) return reportError('Selecione uma categoria.');
+            if (!type) return reportError('Selecione o tipo da transação.');
+            if (!paymentMethod) return reportError('Selecione a forma de pagamento.');
+            if (!bank) return reportError('Selecione o banco.');
+
+            const transaction = { id: id || generateId(), description, amount, date, category, type, paymentMethod, bank };
+            const previous = transactions.slice();
+            let successMessage;
 
             if (id) {
                 const index = transactions.findIndex(t => t.id === id);
-                if (index !== -1) {
-                    transactions[index] = transaction;
-                    showToast('Transação atualizada com sucesso!', 'success');
+                if (index === -1) {
+                    reportError('Transação não encontrada: a alteração não foi aplicada.');
+                    return;
                 }
+                transactions[index] = transaction;
+                successMessage = 'Transação atualizada com sucesso!';
             } else {
                 transactions.push(transaction);
-                showToast('Transação adicionada com sucesso!', 'success');
+                successMessage = 'Transação adicionada com sucesso!';
             }
 
-            saveTransactions();
+            // Roll back the in-memory change when persistence fails so the UI
+            // never shows data that would vanish on reload.
+            if (!saveTransactions()) {
+                transactions = previous;
+                updateAll();
+                return;
+            }
+
+            showToast(successMessage, 'success');
             closeModal();
             updateAll();
         }
@@ -1611,38 +1785,63 @@
         }
 
         function deleteTransaction(id) {
-            if (confirm('Tem certeza que deseja excluir esta transação?')) {
-                transactions = transactions.filter(t => t.id !== id);
-                saveTransactions();
-                updateAll();
-                showToast('Transação excluída!', 'success');
+            if (!confirm('Tem certeza que deseja excluir esta transação?')) return;
+
+            const previous = transactions.slice();
+            const remaining = transactions.filter(t => t.id !== id);
+
+            if (remaining.length === previous.length) {
+                reportError('Transação não encontrada: nada foi excluído.');
+                return;
             }
+
+            transactions = remaining;
+
+            if (!saveTransactions()) {
+                transactions = previous;
+                updateAll();
+                return;
+            }
+
+            updateAll();
+            showToast('Transação excluída!', 'success');
         }
 
         function exportData() {
-            const data = {
-                exportDate: new Date().toISOString(),
-                transactions: transactions
-            };
-            
-            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `fincontrol_backup_${new Date().toISOString().split('T')[0]}.json`;
-            a.click();
-            URL.revokeObjectURL(url);
-            
-            showToast('Dados exportados com sucesso!', 'success');
+            let url;
+            try {
+                const data = {
+                    exportDate: new Date().toISOString(),
+                    transactions: transactions
+                };
+
+                const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+                url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `fincontrol_backup_${new Date().toISOString().split('T')[0]}.json`;
+                a.click();
+
+                showToast('Dados exportados com sucesso!', 'success');
+            } catch (error) {
+                reportError('Não foi possível exportar os dados.', error);
+            } finally {
+                if (url) URL.revokeObjectURL(url);
+            }
         }
 
         function showToast(message, type = 'success') {
             const container = document.getElementById('toastContainer');
+            if (!container) {
+                console.warn('Toast container ausente, mensagem não exibida:', message);
+                return;
+            }
+
             const toast = document.createElement('div');
             toast.className = `toast ${type}`;
             toast.innerHTML = `
                 <span>${type === 'success' ? '✅' : '❌'}</span>
-                <span>${message}</span>
+                <span>${escapeHtml(message)}</span>
             `;
             container.appendChild(toast);
             
@@ -1672,12 +1871,23 @@
         // INITIALIZATION
         // =====================================================
         
+        // Last-resort reporting: without this, any unexpected failure inside an
+        // event handler or promise is swallowed into the console only.
+        window.addEventListener('error', event => {
+            reportError('Ocorreu um erro inesperado.', event.error || event.message);
+        });
+
+        window.addEventListener('unhandledrejection', event => {
+            reportError('Ocorreu um erro inesperado.', event.reason);
+        });
+
         document.addEventListener('DOMContentLoaded', () => {
             loadTransactions();
             updateAll();
             
-            // Add some sample data if empty (for demonstration)
-            if (transactions.length === 0) {
+            // Only seed demo data when storage is healthy, so a read failure
+            // never causes existing data to be overwritten.
+            if (storageAvailable && transactions.length === 0) {
                 const sampleData = [
                     { description: 'Supermercado Extra', amount: 387.45, category: 'alimentacao', type: 'expense', paymentMethod: 'credit', bank: 'nubank', date: '2026-06-20' },
                     { description: 'Uber', amount: 28.90, category: 'transporte', type: 'expense', paymentMethod: 'pix', bank: 'nubank', date: '2026-06-19' },
@@ -1694,8 +1904,10 @@
                 sampleData.forEach(t => {
                     transactions.push({ ...t, id: generateId() });
                 });
-                
-                saveTransactions();
+
+                if (!saveTransactions()) {
+                    transactions = [];
+                }
                 updateAll();
             }
         });
