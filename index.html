@@ -34,6 +34,61 @@
             --c6: #1a1a1a;
         }
 
+        /* Shared layout utilities (deduplicated from many components) */
+        .header,
+        .card-header,
+        .section-header,
+        .modal-header,
+        .bank-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .card-icon,
+        .close-btn,
+        .action-btn,
+        .month-nav,
+        .bank-icon,
+        .donut-chart,
+        .donut-center,
+        .donut-container,
+        .bank-option label {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Payment method palette: components only read these variables */
+        .credit {
+            --pm-color: var(--credit);
+            --pm-soft: rgba(233, 69, 96, 0.2);
+            --pm-tint: rgba(233, 69, 96, 0.1);
+        }
+
+        .debit {
+            --pm-color: var(--debit);
+            --pm-soft: rgba(78, 205, 196, 0.2);
+            --pm-tint: rgba(78, 205, 196, 0.1);
+        }
+
+        .pix {
+            --pm-color: var(--pix);
+            --pm-soft: rgba(155, 89, 182, 0.2);
+            --pm-tint: rgba(155, 89, 182, 0.1);
+        }
+
+        /* Bank palette: components only read these variables */
+        .nubank { --bank-color: var(--nubank); }
+        .santander { --bank-color: var(--santander); }
+        .itau { --bank-color: var(--itau); }
+        .bradesco { --bank-color: var(--bradesco); }
+        .inter { --bank-color: var(--inter); }
+        .caixa { --bank-color: var(--caixa); }
+        .bb { --bank-color: var(--bb); --bank-text: #333; }
+        .c6 { --bank-color: var(--c6); --bank-border: 1px solid #333; }
+        .outro { --bank-color: #666; }
+
         body {
             font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
             background: var(--bg-primary);
@@ -46,9 +101,6 @@
         .header {
             background: var(--bg-secondary);
             padding: 1rem 2rem;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
             border-bottom: 1px solid rgba(255,255,255,0.1);
             position: sticky;
             top: 0;
@@ -125,9 +177,6 @@
         }
 
         .card-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
             margin-bottom: 1rem;
         }
 
@@ -155,16 +204,11 @@
             width: 48px;
             height: 48px;
             border-radius: 12px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
             font-size: 1.5rem;
+            background: var(--pm-soft);
         }
 
-        .card-icon.credit { background: rgba(233, 69, 96, 0.2); }
-        .card-icon.debit { background: rgba(78, 205, 196, 0.2); }
-        .card-icon.pix { background: rgba(155, 89, 182, 0.2); }
-        .card-icon.total { background: rgba(0, 217, 165, 0.2); }
+        .card-icon.total { --pm-soft: rgba(0, 217, 165, 0.2); }
 
         /* Sections */
         .section {
@@ -172,9 +216,6 @@
         }
 
         .section-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
             margin-bottom: 1.5rem;
         }
 
@@ -214,9 +255,10 @@
             border-color: var(--accent);
         }
 
-        .filter-btn.credit.active { background: var(--credit); border-color: var(--credit); }
-        .filter-btn.debit.active { background: var(--debit); border-color: var(--debit); }
-        .filter-btn.pix.active { background: var(--pix); border-color: var(--pix); }
+        .filter-btn.active {
+            background: var(--pm-color, var(--accent));
+            border-color: var(--pm-color, var(--accent));
+        }
 
         /* Bank Tags */
         .bank-tag {
@@ -227,17 +269,10 @@
             border-radius: 12px;
             font-size: 0.75rem;
             font-weight: 600;
+            background: var(--bank-color, #666);
+            color: var(--bank-text, white);
+            border: var(--bank-border, none);
         }
-
-        .bank-tag.nubank { background: var(--nubank); color: white; }
-        .bank-tag.santander { background: var(--santander); color: white; }
-        .bank-tag.itau { background: var(--itau); color: white; }
-        .bank-tag.bradesco { background: var(--bradesco); color: white; }
-        .bank-tag.inter { background: var(--inter); color: white; }
-        .bank-tag.caixa { background: var(--caixa); color: white; }
-        .bank-tag.bb { background: var(--bb); color: #333; }
-        .bank-tag.c6 { background: var(--c6); color: white; border: 1px solid #333; }
-        .bank-tag.outro { background: #666; color: white; }
 
         /* Payment Type Tags */
         .payment-tag {
@@ -247,11 +282,9 @@
             border-radius: 12px;
             font-size: 0.75rem;
             font-weight: 600;
+            background: var(--pm-soft);
+            color: var(--pm-color);
         }
-
-        .payment-tag.credit { background: rgba(233, 69, 96, 0.2); color: var(--credit); }
-        .payment-tag.debit { background: rgba(78, 205, 196, 0.2); color: var(--debit); }
-        .payment-tag.pix { background: rgba(155, 89, 182, 0.2); color: var(--pix); }
 
         /* Transactions Table */
         .transactions-table {
@@ -311,9 +344,6 @@
             border: none;
             border-radius: 8px;
             cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: center;
             transition: all 0.3s ease;
             background: rgba(255,255,255,0.05);
             color: var(--text-secondary);
@@ -360,9 +390,6 @@
         }
 
         .modal-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
             margin-bottom: 1.5rem;
         }
 
@@ -379,9 +406,6 @@
             background: rgba(255,255,255,0.1);
             color: var(--text-primary);
             cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: center;
             font-size: 1.25rem;
         }
 
@@ -450,23 +474,8 @@
         }
 
         .radio-option input:checked + label {
-            border-color: var(--accent);
-            background: rgba(233, 69, 96, 0.1);
-        }
-
-        .radio-option.credit input:checked + label {
-            border-color: var(--credit);
-            background: rgba(233, 69, 96, 0.1);
-        }
-
-        .radio-option.debit input:checked + label {
-            border-color: var(--debit);
-            background: rgba(78, 205, 196, 0.1);
-        }
-
-        .radio-option.pix input:checked + label {
-            border-color: var(--pix);
-            background: rgba(155, 89, 182, 0.1);
+            border-color: var(--pm-color, var(--accent));
+            background: var(--pm-tint, rgba(233, 69, 96, 0.1));
         }
 
         .type-toggle {
@@ -518,10 +527,7 @@
         }
 
         .bank-option label {
-            display: flex;
             flex-direction: column;
-            align-items: center;
-            justify-content: center;
             padding: 0.75rem 0.5rem;
             border: 2px solid rgba(255,255,255,0.1);
             border-radius: 10px;
@@ -545,11 +551,11 @@
             height: 32px;
             border-radius: 8px;
             margin-bottom: 0.25rem;
-            display: flex;
-            align-items: center;
-            justify-content: center;
             font-weight: bold;
             font-size: 0.8rem;
+            background: var(--bank-color, #666);
+            color: var(--bank-text, white);
+            border: var(--bank-border, none);
         }
 
         /* Bank Summary Cards */
@@ -563,23 +569,12 @@
             background: var(--bg-card);
             border-radius: 12px;
             padding: 1.25rem;
-            border-left: 4px solid;
+            border-left: 4px solid var(--bank-color, #666);
         }
 
-        .bank-card.nubank { border-left-color: var(--nubank); }
-        .bank-card.santander { border-left-color: var(--santander); }
-        .bank-card.itau { border-left-color: var(--itau); }
-        .bank-card.bradesco { border-left-color: var(--bradesco); }
-        .bank-card.inter { border-left-color: var(--inter); }
-        .bank-card.caixa { border-left-color: var(--caixa); }
-        .bank-card.bb { border-left-color: var(--bb); }
         .bank-card.c6 { border-left-color: #fff; }
-        .bank-card.outro { border-left-color: #666; }
 
         .bank-card-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
             margin-bottom: 0.75rem;
         }
 
@@ -656,11 +651,8 @@
             height: 100%;
             border-radius: 12px;
             transition: width 0.5s ease;
+            background: var(--pm-color);
         }
-
-        .bar-fill.credit { background: var(--credit); }
-        .bar-fill.debit { background: var(--debit); }
-        .bar-fill.pix { background: var(--pix); }
 
         .bar-value {
             width: 100px;
@@ -689,11 +681,8 @@
             width: 12px;
             height: 12px;
             border-radius: 50%;
+            background: var(--pm-color);
         }
-
-        .legend-dot.credit { background: var(--credit); }
-        .legend-dot.debit { background: var(--debit); }
-        .legend-dot.pix { background: var(--pix); }
 
         /* Month Selector */
         .month-selector {
@@ -713,9 +702,6 @@
             background: rgba(255,255,255,0.1);
             color: var(--text-primary);
             cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: center;
         }
 
         .month-nav:hover {
@@ -834,9 +820,6 @@
 
         /* Donut Chart */
         .donut-container {
-            display: flex;
-            justify-content: center;
-            align-items: center;
             flex-direction: column;
         }
 
@@ -845,9 +828,6 @@
             height: 180px;
             border-radius: 50%;
             position: relative;
-            display: flex;
-            align-items: center;
-            justify-content: center;
         }
 
         .donut-center {
@@ -856,10 +836,7 @@
             height: 100px;
             background: var(--bg-card);
             border-radius: 50%;
-            display: flex;
             flex-direction: column;
-            align-items: center;
-            justify-content: center;
         }
 
         .donut-total-label {
@@ -951,19 +928,8 @@
                     <div class="bar-chart" id="paymentChart">
                         <!-- Populated by JS -->
                     </div>
-                    <div class="chart-legend">
-                        <div class="legend-item">
-                            <span class="legend-dot credit"></span>
-                            <span>Crédito</span>
-                        </div>
-                        <div class="legend-item">
-                            <span class="legend-dot debit"></span>
-                            <span>Débito</span>
-                        </div>
-                        <div class="legend-item">
-                            <span class="legend-dot pix"></span>
-                            <span>PIX</span>
-                        </div>
+                    <div class="chart-legend" id="paymentLegend">
+                        <!-- Populated by JS -->
                     </div>
                 </div>
                 <div class="chart-container">
@@ -991,24 +957,12 @@
             
             <!-- Filters -->
             <div class="filters">
-                <div class="filter-group">
-                    <button class="filter-btn active" data-filter="all" onclick="setFilter('type', 'all', this)">Todos</button>
-                    <button class="filter-btn credit" data-filter="credit" onclick="setFilter('type', 'credit', this)">Crédito</button>
-                    <button class="filter-btn debit" data-filter="debit" onclick="setFilter('type', 'debit', this)">Débito</button>
-                    <button class="filter-btn pix" data-filter="pix" onclick="setFilter('type', 'pix', this)">PIX</button>
+                <div class="filter-group" id="typeFilters">
+                    <!-- Populated by JS -->
                 </div>
                 <div class="filter-group">
-                    <select class="form-select" style="width: auto;" onchange="setFilter('bank', this.value)">
-                        <option value="all">Todos os Bancos</option>
-                        <option value="nubank">Nubank</option>
-                        <option value="santander">Santander</option>
-                        <option value="itau">Itaú</option>
-                        <option value="bradesco">Bradesco</option>
-                        <option value="inter">Inter</option>
-                        <option value="caixa">Caixa</option>
-                        <option value="bb">Banco do Brasil</option>
-                        <option value="c6">C6 Bank</option>
-                        <option value="outro">Outro</option>
+                    <select class="form-select" id="bankFilter" style="width: auto;" onchange="setFilter('bank', this.value)">
+                        <!-- Populated by JS -->
                     </select>
                 </div>
             </div>
@@ -1083,105 +1037,21 @@
                 <div class="form-group">
                     <label class="form-label">Categoria</label>
                     <select class="form-select" id="category" required>
-                        <option value="">Selecione...</option>
-                        <option value="alimentacao">🍔 Alimentação</option>
-                        <option value="transporte">🚗 Transporte</option>
-                        <option value="moradia">🏠 Moradia</option>
-                        <option value="saude">💊 Saúde</option>
-                        <option value="educacao">📚 Educação</option>
-                        <option value="lazer">🎮 Lazer</option>
-                        <option value="compras">🛍️ Compras</option>
-                        <option value="servicos">🔧 Serviços</option>
-                        <option value="salario">💰 Salário</option>
-                        <option value="investimentos">📈 Investimentos</option>
-                        <option value="outros">📦 Outros</option>
+                        <!-- Populated by JS -->
                     </select>
                 </div>
 
                 <div class="form-group">
                     <label class="form-label">Método de Pagamento</label>
-                    <div class="radio-group">
-                        <div class="radio-option credit">
-                            <input type="radio" name="paymentMethod" id="methodCredit" value="credit" checked>
-                            <label for="methodCredit">💳 Crédito</label>
-                        </div>
-                        <div class="radio-option debit">
-                            <input type="radio" name="paymentMethod" id="methodDebit" value="debit">
-                            <label for="methodDebit">🏦 Débito</label>
-                        </div>
-                        <div class="radio-option pix">
-                            <input type="radio" name="paymentMethod" id="methodPix" value="pix">
-                            <label for="methodPix">⚡ PIX</label>
-                        </div>
+                    <div class="radio-group" id="paymentMethodOptions">
+                        <!-- Populated by JS -->
                     </div>
                 </div>
 
                 <div class="form-group">
                     <label class="form-label">Banco</label>
-                    <div class="bank-grid">
-                        <div class="bank-option">
-                            <input type="radio" name="bank" id="bankNubank" value="nubank" checked>
-                            <label for="bankNubank">
-                                <div class="bank-icon" style="background: var(--nubank); color: white;">Nu</div>
-                                Nubank
-                            </label>
-                        </div>
-                        <div class="bank-option">
-                            <input type="radio" name="bank" id="bankSantander" value="santander">
-                            <label for="bankSantander">
-                                <div class="bank-icon" style="background: var(--santander); color: white;">S</div>
-                                Santander
-                            </label>
-                        </div>
-                        <div class="bank-option">
-                            <input type="radio" name="bank" id="bankItau" value="itau">
-                            <label for="bankItau">
-                                <div class="bank-icon" style="background: var(--itau); color: white;">I</div>
-                                Itaú
-                            </label>
-                        </div>
-                        <div class="bank-option">
-                            <input type="radio" name="bank" id="bankBradesco" value="bradesco">
-                            <label for="bankBradesco">
-                                <div class="bank-icon" style="background: var(--bradesco); color: white;">B</div>
-                                Bradesco
-                            </label>
-                        </div>
-                        <div class="bank-option">
-                            <input type="radio" name="bank" id="bankInter" value="inter">
-                            <label for="bankInter">
-                                <div class="bank-icon" style="background: var(--inter); color: white;">i</div>
-                                Inter
-                            </label>
-                        </div>
-                        <div class="bank-option">
-                            <input type="radio" name="bank" id="bankCaixa" value="caixa">
-                            <label for="bankCaixa">
-                                <div class="bank-icon" style="background: var(--caixa); color: white;">C</div>
-                                Caixa
-                            </label>
-                        </div>
-                        <div class="bank-option">
-                            <input type="radio" name="bank" id="bankBB" value="bb">
-                            <label for="bankBB">
-                                <div class="bank-icon" style="background: var(--bb); color: #333;">BB</div>
-                                Brasil
-                            </label>
-                        </div>
-                        <div class="bank-option">
-                            <input type="radio" name="bank" id="bankC6" value="c6">
-                            <label for="bankC6">
-                                <div class="bank-icon" style="background: var(--c6); color: white; border: 1px solid #333;">C6</div>
-                                C6 Bank
-                            </label>
-                        </div>
-                        <div class="bank-option">
-                            <input type="radio" name="bank" id="bankOutro" value="outro">
-                            <label for="bankOutro">
-                                <div class="bank-icon" style="background: #666; color: white;">+</div>
-                                Outro
-                            </label>
-                        </div>
+                    <div class="bank-grid" id="bankOptions">
+                        <!-- Populated by JS -->
                     </div>
                 </div>
 
@@ -1210,18 +1080,28 @@
             bank: 'all'
         };
 
-        // Bank configurations
+        // Bank configurations (single source of truth for selector, filter and labels)
         const BANKS = {
-            nubank: { name: 'Nubank', color: '#820ad1' },
-            santander: { name: 'Santander', color: '#ec0000' },
-            itau: { name: 'Itaú', color: '#003366' },
-            bradesco: { name: 'Bradesco', color: '#cc092f' },
-            inter: { name: 'Inter', color: '#ff7a00' },
-            caixa: { name: 'Caixa', color: '#005ca9' },
-            bb: { name: 'Banco do Brasil', color: '#fce303' },
-            c6: { name: 'C6 Bank', color: '#1a1a1a' },
-            outro: { name: 'Outro', color: '#666666' }
+            nubank: { name: 'Nubank', short: 'Nubank', initials: 'Nu', color: '#820ad1' },
+            santander: { name: 'Santander', short: 'Santander', initials: 'S', color: '#ec0000' },
+            itau: { name: 'Itaú', short: 'Itaú', initials: 'I', color: '#003366' },
+            bradesco: { name: 'Bradesco', short: 'Bradesco', initials: 'B', color: '#cc092f' },
+            inter: { name: 'Inter', short: 'Inter', initials: 'i', color: '#ff7a00' },
+            caixa: { name: 'Caixa', short: 'Caixa', initials: 'C', color: '#005ca9' },
+            bb: { name: 'Banco do Brasil', short: 'Brasil', initials: 'BB', color: '#fce303' },
+            c6: { name: 'C6 Bank', short: 'C6 Bank', initials: 'C6', color: '#1a1a1a' },
+            outro: { name: 'Outro', short: 'Outro', initials: '+', color: '#666666' }
         };
+
+        // Payment method configurations (single source of truth for selector,
+        // filters, chart, legend and table tags)
+        const PAYMENT_METHODS = {
+            credit: { name: 'Crédito', icon: '💳' },
+            debit: { name: 'Débito', icon: '🏦' },
+            pix: { name: 'PIX', icon: '⚡' }
+        };
+
+        const METHOD_KEYS = Object.keys(PAYMENT_METHODS);
 
         const CATEGORIES = {
             alimentacao: { name: 'Alimentação', icon: '🍔', color: '#ff6b6b' },
@@ -1254,6 +1134,28 @@
         // UTILITY FUNCTIONS
         // =====================================================
         
+        // DOM helpers
+        const el = id => document.getElementById(id);
+        const setText = (id, text) => { el(id).textContent = text; };
+        const setHTML = (id, html) => { el(id).innerHTML = html; };
+        const checkedValue = name => document.querySelector(`input[name="${name}"]:checked`).value;
+        const check = (name, value) => {
+            const input = document.querySelector(`input[name="${name}"][value="${value}"]`);
+            if (input) input.checked = true;
+        };
+
+        // Config lookups
+        const bankLabel = key => BANKS[key]?.name || key;
+        const methodLabel = key => {
+            const method = PAYMENT_METHODS[key];
+            return method ? `${method.icon} ${method.name}` : key;
+        };
+        const categoryLabel = key => {
+            const category = CATEGORIES[key];
+            return category ? `${category.icon} ${category.name}` : key;
+        };
+        const categoryColor = key => CATEGORIES[key]?.color || '#666';
+
         function formatCurrency(value) {
             return new Intl.NumberFormat('pt-BR', {
                 style: 'currency',
@@ -1261,13 +1163,24 @@
             }).format(value);
         }
 
+        function parseDate(dateString) {
+            return new Date(dateString + 'T00:00:00');
+        }
+
         function formatDate(dateString) {
-            const date = new Date(dateString + 'T00:00:00');
-            return date.toLocaleDateString('pt-BR');
+            return parseDate(dateString).toLocaleDateString('pt-BR');
+        }
+
+        function todayISO() {
+            return new Date().toISOString().split('T')[0];
         }
 
         function generateId() {
             return Date.now().toString(36) + Math.random().toString(36).substr(2);
+        }
+
+        function isExpense(transaction) {
+            return transaction.type !== 'income';
         }
 
         function getMonthTransactions() {
@@ -1275,9 +1188,37 @@
             const month = currentMonth.getMonth();
             
             return transactions.filter(t => {
-                const date = new Date(t.date + 'T00:00:00');
+                const date = parseDate(t.date);
                 return date.getFullYear() === year && date.getMonth() === month;
             });
+        }
+
+        // Groups the month's expenses by an arbitrary key, tracking the total and
+        // the per-payment-method breakdown. Used by every summary and chart.
+        function groupExpenses(keyFn, list = getMonthTransactions()) {
+            const groups = {};
+            
+            list.filter(isExpense).forEach(t => {
+                const key = keyFn(t);
+                if (!groups[key]) {
+                    groups[key] = { total: 0 };
+                    METHOD_KEYS.forEach(method => { groups[key][method] = 0; });
+                }
+                const amount = parseFloat(t.amount);
+                groups[key].total += amount;
+                if (t.paymentMethod in groups[key]) groups[key][t.paymentMethod] += amount;
+            });
+            
+            return groups;
+        }
+
+        function getMonthExpenseTotals() {
+            const totals = groupExpenses(() => 'all');
+            return totals.all || METHOD_KEYS.reduce((acc, m) => ({ ...acc, [m]: 0 }), { total: 0 });
+        }
+
+        function sumAmounts(list) {
+            return list.reduce((sum, t) => sum + parseFloat(t.amount), 0);
         }
 
         function getFilteredTransactions() {
@@ -1301,204 +1242,175 @@
         // UI UPDATE FUNCTIONS
         // =====================================================
         
+        // Renders the controls whose options come straight from the config maps.
+        function renderStaticOptions() {
+            setHTML('typeFilters', [
+                '<button class="filter-btn active" data-filter="all" onclick="setFilter(\'type\', \'all\', this)">Todos</button>',
+                ...METHOD_KEYS.map(key => `
+                    <button class="filter-btn ${key}" data-filter="${key}" onclick="setFilter('type', '${key}', this)">
+                        ${PAYMENT_METHODS[key].name}
+                    </button>
+                `)
+            ].join(''));
+
+            setHTML('bankFilter', [
+                '<option value="all">Todos os Bancos</option>',
+                ...Object.keys(BANKS).map(key => `<option value="${key}">${bankLabel(key)}</option>`)
+            ].join(''));
+
+            setHTML('paymentLegend', METHOD_KEYS.map(key => `
+                <div class="legend-item ${key}">
+                    <span class="legend-dot"></span>
+                    <span>${PAYMENT_METHODS[key].name}</span>
+                </div>
+            `).join(''));
+
+            setHTML('category', [
+                '<option value="">Selecione...</option>',
+                ...Object.keys(CATEGORIES).map(key => `<option value="${key}">${categoryLabel(key)}</option>`)
+            ].join(''));
+
+            setHTML('paymentMethodOptions', METHOD_KEYS.map((key, index) => `
+                <div class="radio-option ${key}">
+                    <input type="radio" name="paymentMethod" id="method-${key}" value="${key}" ${index === 0 ? 'checked' : ''}>
+                    <label for="method-${key}">${methodLabel(key)}</label>
+                </div>
+            `).join(''));
+
+            setHTML('bankOptions', Object.entries(BANKS).map(([key, bank], index) => `
+                <div class="bank-option ${key}">
+                    <input type="radio" name="bank" id="bank-${key}" value="${key}" ${index === 0 ? 'checked' : ''}>
+                    <label for="bank-${key}">
+                        <div class="bank-icon">${bank.initials}</div>
+                        ${bank.short}
+                    </label>
+                </div>
+            `).join(''));
+        }
+
         function updateMonthDisplay() {
             const months = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 
                            'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
-            document.getElementById('currentMonth').textContent = 
-                `${months[currentMonth.getMonth()]} ${currentMonth.getFullYear()}`;
+            setText('currentMonth', `${months[currentMonth.getMonth()]} ${currentMonth.getFullYear()}`);
         }
 
         function updateSummaryCards() {
             const monthTransactions = getMonthTransactions();
-            
-            let creditTotal = 0;
-            let debitTotal = 0;
-            let pixTotal = 0;
-            let income = 0;
-            let expense = 0;
+            const totals = getMonthExpenseTotals();
+            const income = sumAmounts(monthTransactions.filter(t => !isExpense(t)));
 
-            monthTransactions.forEach(t => {
-                const amount = parseFloat(t.amount);
-                
-                if (t.type === 'income') {
-                    income += amount;
-                } else {
-                    expense += amount;
-                    
-                    if (t.paymentMethod === 'credit') creditTotal += amount;
-                    else if (t.paymentMethod === 'debit') debitTotal += amount;
-                    else if (t.paymentMethod === 'pix') pixTotal += amount;
-                }
-            });
-
-            document.getElementById('totalCredit').textContent = formatCurrency(creditTotal);
-            document.getElementById('totalDebit').textContent = formatCurrency(debitTotal);
-            document.getElementById('totalPix').textContent = formatCurrency(pixTotal);
+            setText('totalCredit', formatCurrency(totals.credit));
+            setText('totalDebit', formatCurrency(totals.debit));
+            setText('totalPix', formatCurrency(totals.pix));
             
-            const balance = income - expense;
-            const balanceEl = document.getElementById('totalBalance');
+            const balance = income - totals.total;
+            const balanceEl = el('totalBalance');
             balanceEl.textContent = formatCurrency(balance);
             balanceEl.className = `card-value ${balance >= 0 ? 'positive' : 'negative'}`;
         }
 
         function updateBankSummary() {
-            const monthTransactions = getMonthTransactions();
-            const bankTotals = {};
-
-            // Calculate totals per bank
-            monthTransactions.forEach(t => {
-                if (t.type === 'expense') {
-                    if (!bankTotals[t.bank]) {
-                        bankTotals[t.bank] = { total: 0, credit: 0, debit: 0, pix: 0 };
-                    }
-                    const amount = parseFloat(t.amount);
-                    bankTotals[t.bank].total += amount;
-                    bankTotals[t.bank][t.paymentMethod] += amount;
-                }
-            });
-
-            const container = document.getElementById('bankSummary');
+            const bankTotals = groupExpenses(t => t.bank);
             
             if (Object.keys(bankTotals).length === 0) {
-                container.innerHTML = `
+                setHTML('bankSummary', `
                     <div class="empty-state" style="grid-column: 1 / -1; padding: 2rem;">
                         <p style="color: var(--text-secondary);">Nenhum gasto registrado neste mês</p>
                     </div>
-                `;
+                `);
                 return;
             }
 
-            container.innerHTML = Object.entries(bankTotals)
+            setHTML('bankSummary', Object.entries(bankTotals)
                 .sort((a, b) => b[1].total - a[1].total)
                 .map(([bank, data]) => `
                     <div class="bank-card ${bank}">
                         <div class="bank-card-header">
-                            <span class="bank-card-name">${BANKS[bank]?.name || bank}</span>
+                            <span class="bank-card-name">${bankLabel(bank)}</span>
                             <span class="bank-tag ${bank}">${bank.toUpperCase()}</span>
                         </div>
                         <div class="bank-card-total">${formatCurrency(data.total)}</div>
                         <div class="bank-card-breakdown">
-                            ${data.credit > 0 ? `<span>💳 ${formatCurrency(data.credit)}</span>` : ''}
-                            ${data.debit > 0 ? `<span>🏦 ${formatCurrency(data.debit)}</span>` : ''}
-                            ${data.pix > 0 ? `<span>⚡ ${formatCurrency(data.pix)}</span>` : ''}
+                            ${METHOD_KEYS.filter(method => data[method] > 0).map(method => 
+                                `<span>${PAYMENT_METHODS[method].icon} ${formatCurrency(data[method])}</span>`
+                            ).join('')}
                         </div>
                     </div>
-                `).join('');
+                `).join(''));
         }
 
         function updatePaymentChart() {
-            const monthTransactions = getMonthTransactions();
-            let totals = { credit: 0, debit: 0, pix: 0 };
+            const totals = getMonthExpenseTotals();
+            const max = Math.max(...METHOD_KEYS.map(method => totals[method]), 1);
             
-            monthTransactions.forEach(t => {
-                if (t.type === 'expense') {
-                    totals[t.paymentMethod] += parseFloat(t.amount);
-                }
-            });
-
-            const max = Math.max(totals.credit, totals.debit, totals.pix, 1);
-            
-            document.getElementById('paymentChart').innerHTML = `
-                <div class="bar-item">
-                    <span class="bar-label">Crédito</span>
+            setHTML('paymentChart', METHOD_KEYS.map(method => `
+                <div class="bar-item ${method}">
+                    <span class="bar-label">${PAYMENT_METHODS[method].name}</span>
                     <div class="bar-wrapper">
-                        <div class="bar-fill credit" style="width: ${(totals.credit / max) * 100}%"></div>
+                        <div class="bar-fill" style="width: ${(totals[method] / max) * 100}%"></div>
                     </div>
-                    <span class="bar-value">${formatCurrency(totals.credit)}</span>
+                    <span class="bar-value">${formatCurrency(totals[method])}</span>
                 </div>
-                <div class="bar-item">
-                    <span class="bar-label">Débito</span>
-                    <div class="bar-wrapper">
-                        <div class="bar-fill debit" style="width: ${(totals.debit / max) * 100}%"></div>
-                    </div>
-                    <span class="bar-value">${formatCurrency(totals.debit)}</span>
-                </div>
-                <div class="bar-item">
-                    <span class="bar-label">PIX</span>
-                    <div class="bar-wrapper">
-                        <div class="bar-fill pix" style="width: ${(totals.pix / max) * 100}%"></div>
-                    </div>
-                    <span class="bar-value">${formatCurrency(totals.pix)}</span>
-                </div>
-            `;
+            `).join(''));
         }
 
         function updateCategoryChart() {
-            const monthTransactions = getMonthTransactions();
-            const categoryTotals = {};
-            let total = 0;
+            const categoryTotals = groupExpenses(t => t.category);
+            const sorted = Object.entries(categoryTotals)
+                .map(([cat, data]) => [cat, data.total])
+                .sort((a, b) => b[1] - a[1]);
+            const total = sorted.reduce((sum, [, amount]) => sum + amount, 0);
 
-            monthTransactions.forEach(t => {
-                if (t.type === 'expense') {
-                    const amount = parseFloat(t.amount);
-                    categoryTotals[t.category] = (categoryTotals[t.category] || 0) + amount;
-                    total += amount;
-                }
-            });
-
-            // Update donut total
-            document.getElementById('donutTotal').textContent = formatCurrency(total);
+            setText('donutTotal', formatCurrency(total));
 
             // Create conic gradient for donut
-            const sorted = Object.entries(categoryTotals).sort((a, b) => b[1] - a[1]);
-            let gradientParts = [];
+            const gradientParts = [];
             let currentAngle = 0;
 
             sorted.forEach(([cat, amount]) => {
                 const percentage = (amount / total) * 100;
-                const color = CATEGORIES[cat]?.color || '#666';
-                gradientParts.push(`${color} ${currentAngle}% ${currentAngle + percentage}%`);
+                gradientParts.push(`${categoryColor(cat)} ${currentAngle}% ${currentAngle + percentage}%`);
                 currentAngle += percentage;
             });
 
-            const donut = document.getElementById('categoryDonut');
-            if (total > 0) {
-                donut.style.background = `conic-gradient(${gradientParts.join(', ')})`;
-            } else {
-                donut.style.background = 'rgba(255,255,255,0.1)';
-            }
+            el('categoryDonut').style.background = total > 0
+                ? `conic-gradient(${gradientParts.join(', ')})`
+                : 'rgba(255,255,255,0.1)';
 
-            // Update legend
-            document.getElementById('categoryLegend').innerHTML = sorted.slice(0, 5).map(([cat, amount]) => `
+            setHTML('categoryLegend', sorted.slice(0, 5).map(([cat, amount]) => `
                 <div class="legend-item">
-                    <span class="legend-dot" style="background: ${CATEGORIES[cat]?.color || '#666'}"></span>
-                    <span>${CATEGORIES[cat]?.icon || ''} ${CATEGORIES[cat]?.name || cat}: ${formatCurrency(amount)}</span>
+                    <span class="legend-dot" style="background: ${categoryColor(cat)}"></span>
+                    <span>${categoryLabel(cat)}: ${formatCurrency(amount)}</span>
                 </div>
-            `).join('');
+            `).join(''));
         }
 
         function updateTransactionsTable() {
             const filtered = getFilteredTransactions();
-            const tbody = document.getElementById('transactionsBody');
-            const emptyState = document.getElementById('emptyState');
+            const emptyState = el('emptyState');
 
             if (filtered.length === 0) {
-                tbody.innerHTML = '';
+                setHTML('transactionsBody', '');
                 emptyState.style.display = 'block';
                 return;
             }
 
             emptyState.style.display = 'none';
             
-            tbody.innerHTML = filtered.map(t => `
+            setHTML('transactionsBody', filtered.map(t => `
                 <tr>
                     <td>${formatDate(t.date)}</td>
                     <td>
                         <div class="transaction-desc">${t.description}</div>
                     </td>
                     <td>
-                        <span class="transaction-category">
-                            ${CATEGORIES[t.category]?.icon || ''} ${CATEGORIES[t.category]?.name || t.category}
-                        </span>
+                        <span class="transaction-category">${categoryLabel(t.category)}</span>
                     </td>
-                    <td><span class="bank-tag ${t.bank}">${BANKS[t.bank]?.name || t.bank}</span></td>
-                    <td><span class="payment-tag ${t.paymentMethod}">
-                        ${t.paymentMethod === 'credit' ? '💳 Crédito' : 
-                          t.paymentMethod === 'debit' ? '🏦 Débito' : '⚡ PIX'}
-                    </span></td>
+                    <td><span class="bank-tag ${t.bank}">${bankLabel(t.bank)}</span></td>
+                    <td><span class="payment-tag ${t.paymentMethod}">${methodLabel(t.paymentMethod)}</span></td>
                     <td>
-                        <span class="transaction-amount ${t.type === 'income' ? 'income' : 'expense'}">
-                            ${t.type === 'income' ? '+' : '-'} ${formatCurrency(t.amount)}
+                        <span class="transaction-amount ${isExpense(t) ? 'expense' : 'income'}">
+                            ${isExpense(t) ? '-' : '+'} ${formatCurrency(t.amount)}
                         </span>
                     </td>
                     <td>
@@ -1508,7 +1420,7 @@
                         </div>
                     </td>
                 </tr>
-            `).join('');
+            `).join(''));
         }
 
         function updateAll() {
@@ -1543,51 +1455,46 @@
         }
 
         function openModal(transactionId = null) {
-            const modal = document.getElementById('transactionModal');
-            const form = document.getElementById('transactionForm');
-            const title = document.getElementById('modalTitle');
+            el('transactionForm').reset();
+            el('date').value = todayISO();
+            el('transactionId').value = '';
             
-            form.reset();
-            document.getElementById('date').value = new Date().toISOString().split('T')[0];
-            document.getElementById('transactionId').value = '';
+            const transaction = transactionId ? transactions.find(t => t.id === transactionId) : null;
             
-            if (transactionId) {
-                const transaction = transactions.find(t => t.id === transactionId);
-                if (transaction) {
-                    title.textContent = 'Editar Transação';
-                    document.getElementById('transactionId').value = transaction.id;
-                    document.getElementById('description').value = transaction.description;
-                    document.getElementById('amount').value = transaction.amount;
-                    document.getElementById('date').value = transaction.date;
-                    document.getElementById('category').value = transaction.category;
-                    document.querySelector(`input[name="transactionType"][value="${transaction.type}"]`).checked = true;
-                    document.querySelector(`input[name="paymentMethod"][value="${transaction.paymentMethod}"]`).checked = true;
-                    document.querySelector(`input[name="bank"][value="${transaction.bank}"]`).checked = true;
-                }
+            if (transaction) {
+                setText('modalTitle', 'Editar Transação');
+                el('transactionId').value = transaction.id;
+                el('description').value = transaction.description;
+                el('amount').value = transaction.amount;
+                el('date').value = transaction.date;
+                el('category').value = transaction.category;
+                check('transactionType', transaction.type);
+                check('paymentMethod', transaction.paymentMethod);
+                check('bank', transaction.bank);
             } else {
-                title.textContent = 'Nova Transação';
+                setText('modalTitle', 'Nova Transação');
             }
             
-            modal.classList.add('active');
+            el('transactionModal').classList.add('active');
         }
 
         function closeModal() {
-            document.getElementById('transactionModal').classList.remove('active');
+            el('transactionModal').classList.remove('active');
         }
 
         function saveTransaction(event) {
             event.preventDefault();
             
-            const id = document.getElementById('transactionId').value;
+            const id = el('transactionId').value;
             const transaction = {
                 id: id || generateId(),
-                description: document.getElementById('description').value,
-                amount: parseFloat(document.getElementById('amount').value),
-                date: document.getElementById('date').value,
-                category: document.getElementById('category').value,
-                type: document.querySelector('input[name="transactionType"]:checked').value,
-                paymentMethod: document.querySelector('input[name="paymentMethod"]:checked').value,
-                bank: document.querySelector('input[name="bank"]:checked').value
+                description: el('description').value,
+                amount: parseFloat(el('amount').value),
+                date: el('date').value,
+                category: el('category').value,
+                type: checkedValue('transactionType'),
+                paymentMethod: checkedValue('paymentMethod'),
+                bank: checkedValue('bank')
             };
 
             if (id) {
@@ -1629,7 +1536,7 @@
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = `fincontrol_backup_${new Date().toISOString().split('T')[0]}.json`;
+            a.download = `fincontrol_backup_${todayISO()}.json`;
             a.click();
             URL.revokeObjectURL(url);
             
@@ -1637,7 +1544,7 @@
         }
 
         function showToast(message, type = 'success') {
-            const container = document.getElementById('toastContainer');
+            const container = el('toastContainer');
             const toast = document.createElement('div');
             toast.className = `toast ${type}`;
             toast.innerHTML = `
@@ -1653,7 +1560,7 @@
         }
 
         // Close modal on overlay click
-        document.getElementById('transactionModal').addEventListener('click', (e) => {
+        el('transactionModal').addEventListener('click', (e) => {
             if (e.target.classList.contains('modal-overlay')) {
                 closeModal();
             }
@@ -1673,6 +1580,7 @@
         // =====================================================
         
         document.addEventListener('DOMContentLoaded', () => {
+            renderStaticOptions();
             loadTransactions();
             updateAll();
             
