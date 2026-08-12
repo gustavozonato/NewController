@@ -1,0 +1,14 @@
+{
+  "name": "newcontroller",
+  "version": "1.0.0",
+  "private": true,
+  "description": "FinControl - controle financeiro pessoal (single page app)",
+  "scripts": {
+    "test": "node --test tests/",
+    "coverage": "rm -f .coverage.jsonl && APP_COVERAGE_OUT=$PWD/.coverage.jsonl node --test tests/ && node tests/coverage-report.mjs .coverage.jsonl"
+  },
+  "license": "ISC",
+  "devDependencies": {
+    "jsdom": "^25.0.1"
+  }
+}
